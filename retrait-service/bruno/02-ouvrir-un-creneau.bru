@@ -1,0 +1,32 @@
+meta {
+  name: Ouvrir un creneau
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/creneaux
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "debut": "2026-12-15T11:30:00Z",
+    "fin": "2026-12-15T12:00:00Z",
+    "capaciteMax": 10
+  }
+}
+
+script:post-response {
+  bru.setVar("creneauId", res.body.id);
+}
+
+tests {
+  test("201, en-tête Location et créneau vide", function () {
+    expect(res.status).to.equal(201);
+    expect(res.headers.location).to.equal("/creneaux/" + res.body.id);
+    expect(res.body.placesRestantes).to.equal(10);
+    expect(res.body.commandeIds).to.eql([]);
+  });
+}

@@ -1,4 +1,5 @@
-
+import pg from "pg";
+import { randomUUID } from "node:crypto";
 import { construireApp } from "./infrastructure/http/app";
 import {
   OuvrirCreneau,
@@ -6,22 +7,28 @@ import {
   ConsulterCreneau,
   ListerCreneaux,
 } from "./application/cas-usage";
-import { CreneauRepositoryMemoire } from "./infrastructure/memoire/creneau-repository-memoire";
-import { randomUUID } from "node:crypto";
+import { CreneauRepositoryPostgres } from "./infrastructure/postgres/creneau-repository-postgres";
 
-const repo = new CreneauRepositoryMemoire();
-
-const ouvrirCreneau = new OuvrirCreneau(repo, { nouveau: () => randomUUID() });
-const reserverCommande = new ReserverCommande(repo);
-const consulterCreneau = new ConsulterCreneau(repo);
-const listerCreneaux = new ListerCreneaux(repo);
+// Composition root : le seul endroit qui crée les implémentations concrètes
+// (connexion PostgreSQL, adapters) et les injecte dans les cas d'usage, puis dans l'adapter HTTP.
+const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL });
+const creneaux = new CreneauRepositoryPostgres(pool);
 
 const app = await construireApp({
-  ouvrirCreneau,
-  reserverCommande,
-  consulterCreneau,
-  listerCreneaux,
+  ouvrirCreneau: new OuvrirCreneau(creneaux, { nouveau: () => randomUUID() }),
+  reserverCommande: new ReserverCommande(creneaux),
+  consulterCreneau: new ConsulterCreneau(creneaux),
+  listerCreneaux: new ListerCreneaux(creneaux),
 });
+
+// Arrêt propre (docker compose stop/restart) : on ferme le serveur puis les connexions.
+for (const signal of ["SIGTERM", "SIGINT"] as const) {
+  process.once(signal, async () => {
+    await app.close();
+    await pool.end();
+    process.exit(0);
+  });
+}
 
 await app.listen({
   host: "0.0.0.0",

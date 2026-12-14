@@ -1,0 +1,26 @@
+meta {
+  name: Lister les creneaux
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/creneaux?limite=20&decalage=0
+  body: none
+  auth: none
+}
+
+params:query {
+  limite: 20
+  decalage: 0
+}
+
+tests {
+  test("200 et une page avec pagination", function () {
+    expect(res.status).to.equal(200);
+    expect(res.body.elements).to.be.an("array");
+    expect(res.body.pagination.limite).to.equal(20);
+    expect(res.body.pagination.decalage).to.equal(0);
+    expect(res.body.pagination.total).to.be.at.least(1);
+  });
+}

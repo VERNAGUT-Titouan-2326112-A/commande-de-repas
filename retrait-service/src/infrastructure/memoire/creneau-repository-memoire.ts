@@ -39,4 +39,19 @@ export class CreneauRepositoryMemoire implements CreneauRepository {
             total: tous.length,
         };
     }
+    
+    // Node exécute ce bloc sans interruption (pas d'await entre lecture et écriture) :
+    // c'est l'équivalent en mémoire du verrou de ligne PostgreSQL.
+    async modifierCreneau(
+        id: string,
+        modifier: (creneau: CreneauRetrait) => void,
+    ): Promise<CreneauRetrait | null> {
+        const stocke = this.stockage.get(id);
+        if (!stocke) return null;
+        const creneau = copier(stocke);
+        modifier(creneau);
+        this.stockage.set(id, copier(creneau));
+        return creneau;
+    }
 }
+

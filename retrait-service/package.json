@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "tsx watch src/main.ts",
     "test": "vitest run test/unit test/http",
-    "test:integration": "vitest run test/integration --passWithNoTests",
+    "test:integration": "vitest run test/integration --passWithNoTests --no-file-parallelism",
     "typecheck": "tsc --noEmit",
     "test:architecture": "depcruise src --config .dependency-cruiser.cjs",
     "lint:contrat": "redocly lint --config ../redocly.yaml openapi.yaml"

@@ -1,0 +1,25 @@
+meta {
+  name: Reserver une commande
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/creneaux/{{creneauId}}/reservations
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "commandeId": "cmd-001"
+  }
+}
+
+tests {
+  test("200 et la commande réservée", function () {
+    expect(res.status).to.equal(200);
+    expect(res.body.commandeIds).to.include("cmd-001");
+    expect(res.body.placesRestantes).to.equal(res.body.capaciteMax - res.body.commandeIds.length);
+  });
+}
