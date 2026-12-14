@@ -1,7 +1,13 @@
-import { construireApp } from "./infrastructure/http/app";
 
-// Composition root : le seul endroit qui crée les implémentations concrètes (pool PostgreSQL,
-// client Redis, adapters) et les injecte dans les cas d'usage, puis dans l'adapter HTTP.
-const app = await construireApp();
+import { construireApp } from "./infrastructure/http/app";
+import { OuvrirCreneau } from "./application/cas-usage";
+import { CreneauRepositoryMemoire } from "./infrastructure/memoire/creneau-repository-memoire";
+import { randomUUID } from "node:crypto";
+
+const repo = new CreneauRepositoryMemoire();
+const ouvrirCreneau = new OuvrirCreneau(repo, { nouveau: () => randomUUID() });
+
+const app = await construireApp({ ouvrirCreneau });
 
 await app.listen({ host: "0.0.0.0", port: Number(process.env.PORT ?? 3000) });
+
