@@ -1,7 +1,7 @@
 # Starter TypeScript - projet fil rouge
 
-Point de départ du projet : deux microservices (`auth-service`, `metier-service`), PostgreSQL,
-RabbitMQ et Redis sous Docker Compose. Renommez `metier-service` d'après votre sujet (dossier,
+Point de départ du projet : deux microservices (`auth-service`, `retrait-service`), PostgreSQL,
+RabbitMQ et Redis sous Docker Compose. Renommez `retrait-service` d'après votre sujet (dossier,
 `package.json`, `compose.yaml`).
 
 ## Prérequis
@@ -13,7 +13,7 @@ Node.js 22, Docker et Docker Compose, Git ; la chaîne d'outils du langage de vo
 ```bash
 git init && git add -A && git commit -m "chore: starter"
 (cd auth-service && npm install)
-(cd metier-service && npm install)
+(cd retrait-service && npm install)
 docker compose up -d --build
 curl http://localhost:3000/sante          # {"statut":"ok"}
 open http://localhost:3000/docs           # Swagger UI du contrat openapi.yaml
@@ -65,20 +65,20 @@ Un service, quel que soit son langage, s'intègre au système s'il respecte ce c
 | `REDIS_URL` | `redis://redis:6379` | TP-06 |
 
 Pour écrire le service métier dans un autre langage : remplacez le contenu du dossier
-`metier-service` par votre projet (avec son `Dockerfile`), gardez les variables
+`retrait-service` par votre projet (avec son `Dockerfile`), gardez les variables
 ci-dessus (et le nom du service dans `compose.yaml`, s'il est renommé). Vous fournissez vous-mêmes l'outillage équivalent
 de votre langage : tests unitaires, test automatisé de la règle de dépendance, validation
 par schémas, bibliothèque JWT capable de lire un JWKS, client PostgreSQL, client RabbitMQ,
 client Redis. Le lint du contrat OpenAPI reste celui de ce starter
 (`npx @redocly/cli lint`, ou l'image Docker `redocly/cli`).
 
-Le `metier-service` de ce starter sert aux binômes dont le service métier est en TypeScript, avec
+Le `retrait-service` de ce starter sert aux binômes dont le service métier est en TypeScript, avec
 l'`auth-service` de ce starter ou de l'autre : les deux starters ont les mêmes services, les
 mêmes variables et le même `compose.yaml`.
 
 ## État fourni
 
-- `metier-service` : couches vides, route `/sante`, contrat OpenAPI minimal, outillage complet.
+- `retrait-service` : couches vides, route `/sante`, contrat OpenAPI minimal, outillage complet.
 - `auth-service` : inscription (`POST /auth/inscription`), mots de passe hachés en Argon2id,
   erreurs au format Problem Details. Connexion, jetons et refresh tokens sont à construire.
 - `docs/adr/gabarit.md` : modèle pour vos ADR (Architecture Decision Records).
