@@ -1,8 +1,35 @@
 openapi: 3.1.0
 info:
-  title: Service métier
-  version: 0.1.0
-  description: Contrat à écrire avant le code (design-first).
+  title: Service métier - Commande de repas
+  version: 0.2.0
+  description: |
+    Contrat du service métier, écrit avant le code (design-first).
+
+    Le service gère les **créneaux de retrait** : un créneau a un horaire (début, fin)
+    et une capacité maximale de commandes. Deux cas d'usage :
+
+    1. **Ouvrir un créneau de retrait** : `POST /creneaux`.
+    2. **Réserver une commande sur un créneau** : `POST /creneaux/{creneauId}/reservations`.
+       La réservation échoue (`409`) si le créneau a atteint sa capacité maximale.
+
+    ## Pagination
+
+    Les collections sont paginées **par offset** avec deux paramètres de requête :
+
+    - `limite` : nombre d'éléments par page (1 à 100, 20 par défaut) ;
+    - `decalage` : nombre d'éléments à sauter depuis le début (0 par défaut).
+
+    La réponse contient les éléments de la page (`elements`) et un objet `pagination`
+    qui rappelle `limite` et `decalage` et donne `total`, le nombre total d'éléments.
+    Page suivante : `decalage + limite`, tant que `decalage + limite < total`.
+
+    Ce choix convient à une collection de taille modeste, triée de façon stable
+    (par heure de début puis par identifiant), et permet d'afficher un numéro de page.
+
+    ## Erreurs
+
+    Toutes les erreurs suivent le format *Problem Details* (RFC 9457),
+    type de contenu `application/problem+json`.
   license:
     name: MIT
     identifier: MIT
@@ -12,6 +39,8 @@ servers:
 tags:
   - name: technique
     description: Supervision
+  - name: creneaux
+    description: Créneaux de retrait et réservation de commandes sur un créneau
 paths:
   /sante:
     get:
@@ -28,3 +57,283 @@ paths:
                 type: object
                 properties:
                   statut: { type: string, const: ok }
+
+  /creneaux:
+    get:
+      tags: [creneaux]
+      operationId: listerCreneaux
+      summary: Lister les créneaux de retrait (paginé)
+      description: |
+        Renvoie une page de créneaux, triés par heure de début croissante puis par identifiant.
+        Voir la section *Pagination* de la description du contrat.
+      parameters:
+        - $ref: "#/components/parameters/Limite"
+        - $ref: "#/components/parameters/Decalage"
+      responses:
+        "200":
+          description: Page de créneaux
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PageCreneaux"
+        "400":
+          $ref: "#/components/responses/RequeteInvalide"
+    post:
+      tags: [creneaux]
+      operationId: ouvrirCreneau
+      summary: Ouvrir un créneau de retrait (cas d'usage 1)
+      description: |
+        Crée un créneau de retrait. L'heure de début doit être strictement antérieure
+        à l'heure de fin et la capacité maximale doit être un entier strictement positif.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NouveauCreneau"
+      responses:
+        "201":
+          description: Créneau créé
+          headers:
+            Location:
+              $ref: "#/components/headers/Location"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Creneau"
+        "400":
+          $ref: "#/components/responses/RequeteInvalide"
+        "422":
+          $ref: "#/components/responses/RegleMetierNonRespectee"
+
+  /creneaux/{creneauId}:
+    parameters:
+      - $ref: "#/components/parameters/CreneauId"
+    get:
+      tags: [creneaux]
+      operationId: consulterCreneau
+      summary: Consulter un créneau de retrait
+      responses:
+        "200":
+          description: Le créneau demandé
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Creneau"
+        "404":
+          $ref: "#/components/responses/CreneauIntrouvable"
+
+  /creneaux/{creneauId}/reservations:
+    parameters:
+      - $ref: "#/components/parameters/CreneauId"
+    post:
+      tags: [creneaux]
+      operationId: reserverCommande
+      summary: Réserver une commande sur un créneau (cas d'usage 2)
+      description: |
+        Ajoute une commande aux réservations du créneau (sous-ressource `reservations`).
+        L'opération est idempotente : réserver une commande déjà réservée sur ce créneau
+        ne change rien et renvoie le créneau tel quel.
+        Si le créneau a atteint sa capacité maximale, la réservation est refusée (`409`).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NouvelleReservation"
+      responses:
+        "200":
+          description: Commande réservée ; renvoie le créneau mis à jour
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Creneau"
+        "400":
+          $ref: "#/components/responses/RequeteInvalide"
+        "404":
+          $ref: "#/components/responses/CreneauIntrouvable"
+        "409":
+          $ref: "#/components/responses/CreneauComplet"
+
+components:
+  parameters:
+    CreneauId:
+      name: creneauId
+      in: path
+      required: true
+      description: Identifiant du créneau de retrait
+      schema:
+        $ref: "#/components/schemas/Identifiant"
+    Limite:
+      name: limite
+      in: query
+      required: false
+      description: Nombre maximal d'éléments renvoyés dans la page
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+    Decalage:
+      name: decalage
+      in: query
+      required: false
+      description: Nombre d'éléments à sauter depuis le début de la collection
+      schema:
+        type: integer
+        minimum: 0
+        default: 0
+
+  headers:
+    Location:
+      description: URL de la ressource créée
+      required: true
+      schema:
+        type: string
+        format: uri-reference
+        examples: [/creneaux/3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b]
+
+  schemas:
+    Identifiant:
+      type: string
+      minLength: 1
+      description: Identifiant opaque généré par le service
+      examples: [3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b]
+
+    NouveauCreneau:
+      type: object
+      additionalProperties: false
+      required: [debut, fin, capaciteMax]
+      properties:
+        debut:
+          type: string
+          format: date-time
+          description: Heure de début du créneau (strictement antérieure à `fin`)
+          examples: ["2026-12-15T11:30:00Z"]
+        fin:
+          type: string
+          format: date-time
+          description: Heure de fin du créneau
+          examples: ["2026-12-15T12:00:00Z"]
+        capaciteMax:
+          type: integer
+          minimum: 1
+          description: Nombre maximal de commandes réservables sur le créneau
+          examples: [10]
+
+    Creneau:
+      type: object
+      required: [id, debut, fin, capaciteMax, commandeIds, placesRestantes]
+      properties:
+        id:
+          $ref: "#/components/schemas/Identifiant"
+        debut:
+          type: string
+          format: date-time
+          examples: ["2026-12-15T11:30:00Z"]
+        fin:
+          type: string
+          format: date-time
+          examples: ["2026-12-15T12:00:00Z"]
+        capaciteMax:
+          type: integer
+          minimum: 1
+          examples: [10]
+        commandeIds:
+          type: array
+          description: Commandes réservées sur ce créneau
+          items:
+            $ref: "#/components/schemas/Identifiant"
+        placesRestantes:
+          type: integer
+          minimum: 0
+          description: "`capaciteMax` moins le nombre de commandes réservées"
+          examples: [9]
+
+    NouvelleReservation:
+      type: object
+      additionalProperties: false
+      required: [commandeId]
+      properties:
+        commandeId:
+          $ref: "#/components/schemas/Identifiant"
+
+    Pagination:
+      type: object
+      required: [limite, decalage, total]
+      properties:
+        limite:
+          type: integer
+          minimum: 1
+          maximum: 100
+          examples: [20]
+        decalage:
+          type: integer
+          minimum: 0
+          examples: [0]
+        total:
+          type: integer
+          minimum: 0
+          description: Nombre total d'éléments dans la collection
+          examples: [42]
+
+    PageCreneaux:
+      type: object
+      required: [elements, pagination]
+      properties:
+        elements:
+          type: array
+          items:
+            $ref: "#/components/schemas/Creneau"
+        pagination:
+          $ref: "#/components/schemas/Pagination"
+
+    Probleme:
+      type: object
+      description: Détail d'une erreur (RFC 9457, Problem Details for HTTP APIs)
+      required: [title, status]
+      properties:
+        type:
+          type: string
+          format: uri-reference
+          default: about:blank
+        title:
+          type: string
+          examples: [Créneau complet]
+        status:
+          type: integer
+          minimum: 400
+          maximum: 599
+          examples: [409]
+        detail:
+          type: string
+          examples: [Le créneau "3f2b8c1e" a atteint sa capacité maximale (10).]
+        instance:
+          type: string
+          format: uri-reference
+
+  responses:
+    RequeteInvalide:
+      description: Requête invalide (paramètre ou corps non conforme au schéma)
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Probleme"
+    RegleMetierNonRespectee:
+      description: Requête bien formée mais refusée par une règle métier (par exemple début postérieur à la fin)
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Probleme"
+    CreneauIntrouvable:
+      description: Aucun créneau ne porte cet identifiant
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Probleme"
+    CreneauComplet:
+      description: Le créneau a atteint sa capacité maximale
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Probleme"
