@@ -46,3 +46,12 @@ export class ConsulterCreneau {
     }
 }
 
+// Cas d'usage 4 : lister les créneaux de retrait, page par page.
+export class ListerCreneaux {
+    constructor(private creneaux: CreneauRepository) {}
+
+    async executer(limite: number, decalage: number): Promise<{ elements: CreneauRetrait[]; total: number }> {
+        return this.creneaux.listerCreneaux(limite, decalage);
+    }
+}
+

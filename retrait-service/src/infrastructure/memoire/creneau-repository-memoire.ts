@@ -1,3 +1,4 @@
+
 import type { CreneauRepository } from "../../application/ports";
 import { CreneauRetrait } from "../../domain/Entities/CreneauRetrait";
 import { CreneauHoraire } from "../../domain/ValueObject/CreneauHoraire";
@@ -23,5 +24,19 @@ export class CreneauRepositoryMemoire implements CreneauRepository {
 
     async enregistrerCreneau(creneau: CreneauRetrait): Promise<void> {
         this.stockage.set(creneau.id, copier(creneau));
+    }
+
+    async listerCreneaux(limite: number, decalage: number): Promise<{ elements: CreneauRetrait[]; total: number }> {
+        const tous = [...this.stockage.values()].sort(
+            (a, b) =>
+                a.horaire.debut.getTime() - b.horaire.debut.getTime() || a.id.localeCompare(b.id),
+        );
+
+        const page = tous.slice(decalage, decalage + limite);
+
+        return {
+            elements: page.map(copier),
+            total: tous.length,
+        };
     }
 }

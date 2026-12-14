@@ -1,10 +1,17 @@
-import type { CreneauRetrait } from "../domain/Entities/CreneauRetrait"; // Importation du type CreneauRetrait depuis le domaine pour l'utiliser dans les interfaces de port.
 
-export interface CreneauRepository { // Port d'accès aux créneaux de retrait (interface pour l'infrastructure).
-    trouverCreneau(creneauId: string): Promise<CreneauRetrait | null>;   
-    enregistrerCreneau(creneau: CreneauRetrait): Promise<void>; 
+import type { CreneauRetrait } from "../domain/Entities/CreneauRetrait";
+
+export interface CreneauRepository {
+    trouverCreneau(creneauId: string): Promise<CreneauRetrait | null>;
+
+    enregistrerCreneau(creneau: CreneauRetrait): Promise<void>;
+
+    listerCreneaux(
+        limite: number,
+        decalage: number
+    ): Promise<{ elements: CreneauRetrait[]; total: number }>;
 }
 
-export interface GenerateurId { 
-    nouveau(): string; 
+export interface GenerateurId {
+    nouveau(): string;
 }

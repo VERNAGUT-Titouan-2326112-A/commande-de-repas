@@ -7,6 +7,7 @@ import type {
   OuvrirCreneau,
   ReserverCommande,
   ConsulterCreneau,
+  ListerCreneaux,
 } from "../../application/cas-usage";
 import type { CreneauRetrait } from "../../domain/Entities/CreneauRetrait";
 
@@ -14,6 +15,7 @@ export type CasUsage = {
   ouvrirCreneau: OuvrirCreneau;
   reserverCommande: ReserverCommande;
   consulterCreneau: ConsulterCreneau;
+  listerCreneaux: ListerCreneaux;
 };
 
 function versRepresentation(creneau: CreneauRetrait) {
@@ -82,6 +84,25 @@ export async function construireApp(casUsage: CasUsage): Promise<FastifyInstance
       const creneau = await casUsage.consulterCreneau.executer(creneauId);
 
       return versRepresentation(creneau);
+    },
+  );
+
+  // Lister les créneaux avec pagination
+  app.get<{ Querystring: { limite?: string; decalage?: string } }>(
+    "/creneaux",
+    async (requete) => {
+      const limite = Number(requete.query.limite ?? 20);
+      const decalage = Number(requete.query.decalage ?? 0);
+
+      const { elements, total } = await casUsage.listerCreneaux.executer(
+        limite,
+        decalage,
+      );
+
+      return {
+        elements: elements.map(versRepresentation),
+        pagination: { limite, decalage, total },
+      };
     },
   );
 
