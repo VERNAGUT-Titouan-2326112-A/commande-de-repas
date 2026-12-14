@@ -1,12 +1,15 @@
+
 import Fastify, { type FastifyInstance } from "fastify";
 import swagger from "@fastify/swagger";
 import swaggerUi from "@fastify/swagger-ui";
 import { fileURLToPath } from "node:url";
-
-import type { OuvrirCreneau } from "../../application/cas-usage";
+import type { OuvrirCreneau, ReserverCommande } from "../../application/cas-usage";
 import type { CreneauRetrait } from "../../domain/Entities/CreneauRetrait";
 
-export type CasUsage = { ouvrirCreneau: OuvrirCreneau };
+export type CasUsage = {
+  ouvrirCreneau: OuvrirCreneau;
+  reserverCommande: ReserverCommande;
+};
 
 function versRepresentation(creneau: CreneauRetrait) {
   return {
@@ -50,5 +53,21 @@ export async function construireApp(casUsage: CasUsage): Promise<FastifyInstance
     },
   );
 
+  app.post<{ Params: { creneauId: string }; Body: { commandeId: string } }>(
+    "/creneaux/:creneauId/reservations",
+    async (requete, reponse) => {
+      const { creneauId } = requete.params;
+      const { commandeId } = requete.body;
+
+      const creneau = await casUsage.reserverCommande.executer(
+        creneauId,
+        commandeId,
+      );
+
+      return versRepresentation(creneau);
+    },
+  );
+
   return app;
 }
+
