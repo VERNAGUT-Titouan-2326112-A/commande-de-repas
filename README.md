@@ -85,3 +85,24 @@ mêmes variables et le même `compose.yaml`.
 - `IA.md` : déclaration d'usage des assistants d'IA (intelligence artificielle), à tenir à jour.
 
 Après toute modification d'un fichier `db/schema.sql` : `docker compose down -v && docker compose up -d`.
+
+## TP 3: 
+
+### Partie 3:
+
+#### Champs inconnus : refusés
+
+Tous les schémas de la frontière sont stricts (`.strict()`) : un champ non prévu par le contrat est refusé avec un 400 qui le nomme.
+
+- Une faute de frappe côté client (`capacite` au lieu de `capaciteMax`) est signalée immédiatement, au lieu d'être ignorée silencieusement et de produire une erreur « champ manquant » trompeuse, ou pire, un comportement inattendu.
+- Le client ne peut pas croire qu'un champ est pris en compte alors qu'il ne l'est pas (par exemple envoyer `statut` ou `commandeIds` à la création d'un créneau).
+- Le contrat OpenAPI reste la seule source de vérité : ce qui n'y figure pas n'est pas accepté.
+
+La même règle s'applique à la query string, pour rester cohérent : `?page=2` au lieu de `?decalage=` est refusé plutôt qu'ignoré, ce qui évite qu'un client croie paginer alors qu'il reçoit toujours la première page.
+
+#### Ce que vérifie la frontière, ce que garantit le domaine
+
+La frontière vérifie la **forme** : types, formats (UUID, date ISO), bornes, champs obligatoires et inconnus. 
+Le domaine garantit les **règles métier** : la fin d'un créneau après son début (`CreneauHoraire`),
+la capacité jamais dépassée (`CreneauRetrait`). Certaines bornes sont vérifiées des deux côtés (capacité positive) :
+la frontière pour répondre un 400 précis au client, le domaine pour rester valide quel que soit l'appelant.
