@@ -31,3 +31,18 @@ export class ReserverCommande {
         return creneau;
     }
 }
+
+
+// Cas d'usage 3 : consulter un créneau de retrait.
+export class ConsulterCreneau {
+    constructor(private creneaux: CreneauRepository) {}
+
+    async executer(creneauId: string): Promise<CreneauRetrait> {
+        const creneau = await this.creneaux.trouverCreneau(creneauId);
+        if (!creneau) {
+            throw new CreneauIntrouvableError(creneauId);
+        }
+        return creneau;
+    }
+}
+
