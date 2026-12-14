@@ -1,3 +1,4 @@
+// Règles invariantes, série R3
 import { describe, expect, it } from "vitest";
 
 import { CreneauHoraire } from "../../../src/domain/ValueObject/CreneauHoraire";
