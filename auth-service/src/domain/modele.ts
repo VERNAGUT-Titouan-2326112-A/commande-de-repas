@@ -14,6 +14,11 @@ export class EmailDejaUtilise extends ErreurAuth {
   constructor() { super("Adresse e-mail déjà utilisée"); }
 }
 
+export class IdentifiantsInvalides extends ErreurAuth {
+  readonly code = "identifiants-invalides";
+  constructor() { super("E-mail ou mot de passe incorrect"); }
+}
+
 // Rôles à adapter au sujet (ex. "membre" | "organisateur").
 export type Role = "membre" | "admin";
 
