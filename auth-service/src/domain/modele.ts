@@ -32,3 +32,13 @@ export interface Utilisateur {
   readonly hashMotDePasse: string;
   readonly role: Role;
 }
+
+export interface RefreshToken {
+  readonly id: string;
+  readonly utilisateurId: string;
+  readonly famille: string;
+  readonly empreinte: string;
+  readonly expireLe: Date;
+  readonly utiliseLe: Date | null;
+  readonly revoqueLe: Date | null;
+}
