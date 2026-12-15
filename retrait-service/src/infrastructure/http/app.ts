@@ -16,6 +16,7 @@ import {
     ListerCreneauxQuery,
 } from "./Schema";
 import { validerRequete } from "./Validation";
+import { gestionnaireErreurs, gestionnaireRouteInconnue } from "./gestionnaire-erreurs";
 
 export type CasUsage = {
     ouvrirCreneau: OuvrirCreneau;
@@ -40,6 +41,10 @@ const CONTRAT = fileURLToPath(new URL("../../../openapi.yaml", import.meta.url))
 export async function construireApp(casUsage: CasUsage): Promise<FastifyInstance> {
     const app = Fastify({ logger: process.env.NODE_ENV !== "test" });
 
+    // Enregistrés une seule fois, avant les routes.
+    app.setErrorHandler(gestionnaireErreurs);
+    app.setNotFoundHandler(gestionnaireRouteInconnue);
+
     await app.register(swagger, {
         mode: "static",
         specification: { path: CONTRAT, baseDir: "" },
@@ -51,7 +56,7 @@ export async function construireApp(casUsage: CasUsage): Promise<FastifyInstance
 
     // Chaque route valide ses entrées avec validerRequete : en cas d'entrée invalide,
     // une EntreeInvalideError unique (détail par champ) est levée AVANT tout appel
-    // de cas d'usage. Aucune route ne contient de try / catch.
+    // de cas d'usage. Les erreurs sont traduites par gestionnaire-erreurs.ts.
 
     // Ouvrir un créneau
     app.post("/creneaux", async (requete, reponse) => {

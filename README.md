@@ -106,3 +106,32 @@ La frontière vérifie la **forme** : types, formats (UUID, date ISO), bornes, c
 Le domaine garantit les **règles métier** : la fin d'un créneau après son début (`CreneauHoraire`),
 la capacité jamais dépassée (`CreneauRetrait`). Certaines bornes sont vérifiées des deux côtés (capacité positive) :
 la frontière pour répondre un 400 précis au client, le domaine pour rester valide quel que soit l'appelant.
+
+## Inventaire des erreurs (TP-03, partie A)
+ 
+| Erreur | Statut | Route |
+|---|---|---|
+| `limite` ou `decalage` non numérique ou hors bornes | 400 | `GET /creneaux` |
+| JSON mal formé | 400 | `POST /creneaux`, `POST /creneaux/{creneauId}/reservations` |
+| Champ obligatoire absent, mauvais type ou champ inconnu | 400 | `POST /creneaux`, `POST /creneaux/{creneauId}/reservations` |
+| `debut` ou `fin` qui n'est pas une date valide | 400 | `POST /creneaux` |
+| `creneauId` qui n'est pas un UUID | 400 | `GET /creneaux/{creneauId}`, `POST /creneaux/{creneauId}/reservations` |
+| `commandeId` vide ou qui n'est pas un UUID | 400 | `POST /creneaux/{creneauId}/reservations` |
+| Créneau introuvable | 404 | `GET /creneaux/{creneauId}`, `POST /creneaux/{creneauId}/reservations` |
+| Route inconnue | 404 | toute autre URL |
+| Début postérieur ou égal à la fin | 422 | `POST /creneaux` |
+| Capacité maximale qui n'est pas un entier strictement positif | 422 | `POST /creneaux` |
+| Créneau complet | 409 | `POST /creneaux/{creneauId}/reservations` |
+| Écriture concurrente sur le même créneau | 409 | `POST /creneaux/{creneauId}/reservations` |
+ 
+`GET /sante` n'a pas d'erreur liée à la requête du client.
+ 
+Réserver une commande déjà réservée sur le créneau n'est pas une erreur : l'opération est idempotente.
+ 
+### Pourquoi 400 ou 422 ?
+ 
+Le **400** concerne la forme : la requête est illisible ou ne respecte pas le schéma (JSON cassé, champ absent, mauvais type). Le **422** concerne le sens : la requête est bien formée, mais une règle métier la refuse (par exemple un début après la fin). Le schéma vérifie le 400, le domaine garantit le 422.
+ 
+### Pourquoi 409 ou 422 ?
+ 
+Le **422** vient des valeurs envoyées : la même requête sera toujours refusée. Le **409** vient de l'état actuel de la ressource : la requête est valide et aurait pu réussir à un autre moment (créneau pas encore plein).

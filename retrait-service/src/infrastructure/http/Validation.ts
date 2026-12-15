@@ -18,8 +18,7 @@ export interface ErreurChamp {
 }
 
 export class EntreeInvalideError extends Error {
-    // Reconnu par Fastify : en attendant le gestionnaire unique, la réponse est déjà un 400
-    readonly statusCode = 400;
+    readonly code = "entree-invalide";
 
     constructor(readonly erreurs: ErreurChamp[]) {
         super("La requête ne respecte pas le contrat de l'API.");

@@ -4,10 +4,13 @@ import { construireApp } from "../../src/infrastructure/http/app";
 import { OuvrirCreneau, ReserverCommande, ConsulterCreneau, ListerCreneaux } from "../../src/application/cas-usage";
 import { CreneauRepositoryMemoire } from "../../src/infrastructure/memoire/creneau-repository-memoire";
 
+const CRENEAU_ID = "3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b";
+const COMMANDE_ID = "9a1c4d2e-7b3f-4a8d-b6e5-2f0c8d9e1a34";
+
 describe("API créneaux", () => {
   it("POST /creneaux crée un créneau", async () => {
     const repo = new CreneauRepositoryMemoire();
-    const ouvrirCreneau = new OuvrirCreneau(repo, { nouveau: () => "cr-1" });
+    const ouvrirCreneau = new OuvrirCreneau(repo, { nouveau: () => CRENEAU_ID });
     const reserverCommande = new ReserverCommande(repo);
     const consulterCreneau = new ConsulterCreneau(repo);
     const listerCreneaux = new ListerCreneaux(repo);
@@ -24,7 +27,7 @@ describe("API créneaux", () => {
     });
 
     expect(r.statusCode).toBe(201);
-    expect(r.headers.location).toBe("/creneaux/cr-1");
+    expect(r.headers.location).toBe(`/creneaux/${CRENEAU_ID}`);
     expect(r.json().placesRestantes).toBe(10);
 
     await app.close();
@@ -32,7 +35,7 @@ describe("API créneaux", () => {
 
   it("POST /creneaux/:creneauId/reservations réserve une commande", async () => {
     const repo = new CreneauRepositoryMemoire();
-    const ouvrirCreneau = new OuvrirCreneau(repo, { nouveau: () => "cr-1" });
+    const ouvrirCreneau = new OuvrirCreneau(repo, { nouveau: () => CRENEAU_ID });
     const reserverCommande = new ReserverCommande(repo);
     const consulterCreneau = new ConsulterCreneau(repo);
     const listerCreneaux = new ListerCreneaux(repo);
@@ -50,12 +53,12 @@ describe("API créneaux", () => {
 
     const r = await app.inject({
       method: "POST",
-      url: "/creneaux/cr-1/reservations",
-      payload: { commandeId: "cmd-1" },
+      url: `/creneaux/${CRENEAU_ID}/reservations`,
+      payload: { commandeId: COMMANDE_ID },
     });
 
     expect(r.statusCode).toBe(200);
-    expect(r.json().commandeIds).toEqual(["cmd-1"]);
+    expect(r.json().commandeIds).toEqual([COMMANDE_ID]);
     expect(r.json().placesRestantes).toBe(9);
 
     await app.close();
@@ -63,7 +66,7 @@ describe("API créneaux", () => {
 
   it("GET /creneaux/:creneauId consulte un créneau", async () => {
     const repo = new CreneauRepositoryMemoire();
-    const ouvrirCreneau = new OuvrirCreneau(repo, { nouveau: () => "cr-1" });
+    const ouvrirCreneau = new OuvrirCreneau(repo, { nouveau: () => CRENEAU_ID });
     const reserverCommande = new ReserverCommande(repo);
     const consulterCreneau = new ConsulterCreneau(repo);
     const listerCreneaux = new ListerCreneaux(repo);
@@ -75,17 +78,17 @@ describe("API créneaux", () => {
       10
     );
 
-    const r = await app.inject({ method: "GET", url: "/creneaux/cr-1" });
+    const r = await app.inject({ method: "GET", url: `/creneaux/${CRENEAU_ID}` });
 
     expect(r.statusCode).toBe(200);
-    expect(r.json().id).toBe("cr-1");
+    expect(r.json().id).toBe(CRENEAU_ID);
 
     await app.close();
   });
 
   it("GET /creneaux liste les créneaux", async () => {
     const repo = new CreneauRepositoryMemoire();
-    const ouvrirCreneau = new OuvrirCreneau(repo, { nouveau: () => "cr-1" });
+    const ouvrirCreneau = new OuvrirCreneau(repo, { nouveau: () => CRENEAU_ID });
     const reserverCommande = new ReserverCommande(repo);
     const consulterCreneau = new ConsulterCreneau(repo);
     const listerCreneaux = new ListerCreneaux(repo);

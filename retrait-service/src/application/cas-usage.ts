@@ -1,6 +1,6 @@
 import { CreneauRetrait } from "../domain/Entities/CreneauRetrait";
 import { CreneauHoraire } from "../domain/ValueObject/CreneauHoraire";
-import { CreneauIntrouvableError } from "../domain/Exception/erreurs";
+import { CreneauIntrouvableError } from "./erreurs";
 import type { CreneauRepository, GenerateurId } from "./ports";
 
 // Cas d'usage 1 : ouvrir un créneau de retrait (crée la ressource principale).
@@ -22,12 +22,13 @@ export class ReserverCommande {
     constructor(private creneaux: CreneauRepository) {}
 
     async executer(creneauId: string, commandeId: string): Promise<CreneauRetrait> {
-        const creneau = await this.creneaux.trouverCreneau(creneauId);
+        // Lecture, règle métier et écriture sous le même verrou : pas de double réservation.
+        const creneau = await this.creneaux.modifierCreneau(creneauId, (c) =>
+            c.reserverCommande(commandeId), // lève CapaciteCreneauDepasseeError si le créneau est plein
+        );
         if (!creneau) {
             throw new CreneauIntrouvableError(creneauId);
         }
-        creneau.reserverCommande(commandeId); // lève CapaciteCreneauDepasseeError si le créneau est plein
-        await this.creneaux.enregistrerCreneau(creneau);
         return creneau;
     }
 }
