@@ -29,10 +29,30 @@ info:
     ## Erreurs
 
     Toutes les erreurs suivent le format *Problem Details* (RFC 9457),
-    type de contenu `application/problem+json`.
+    type de contenu `application/problem+json` (schéma `Probleme`).
+    Le champ `type` est stable : un client peut réagir à une erreur à partir de lui seul.
+    Il vaut `https://commande-de-repas.example/problemes/<code>`, où `<code>` est :
+
+    | Statut | `code` | Quand |
+    |---|---|---|
+    | 400 | `entree-invalide` | corps, chemin ou query string non conforme au schéma (détail par champ dans `erreurs`) |
+    | 400 | `json-mal-forme` | le corps n'est pas un JSON valide |
+    | 400 | `corps-vide` | `Content-Type: application/json` sans corps |
+    | 404 | `route-inconnue` | aucune route ne correspond |
+    | 404 | `creneau-introuvable` | aucun créneau ne porte cet identifiant |
+    | 409 | `creneau-complet` | le créneau a atteint sa capacité maximale |
+    | 409 | `transition-statut-interdite` | la commande n'est plus `en attente` |
+    | 413 | `corps-trop-volumineux` | corps de plus de 16 Kio |
+    | 415 | `type-contenu-non-supporte` | corps qui n'est pas du JSON |
+    | 422 | `horaire-invalide` | début postérieur ou égal à la fin |
+    | 422 | `capacite-invalide` | capacité maximale nulle ou négative |
+    | 422 | `prix-invalide`, `email-invalide`, `champ-obligatoire` | règle métier sur un produit ou un utilisateur |
+    | 500 | `erreur-interne` | erreur inattendue, sans détail (la trace est dans les logs du service) |
   license:
     name: MIT
     identifier: MIT
+# Pas encore d'authentification (elle arrive au TP-04) : aucune exigence de sécurité.
+security: []
 servers:
   - url: http://localhost:3000
     description: Environnement de développement (docker compose)
@@ -84,6 +104,8 @@ paths:
                 $ref: "#/components/schemas/PageCreneaux"
         "400":
           $ref: "#/components/responses/RequeteInvalide"
+        "500":
+          $ref: "#/components/responses/ErreurInterne"
     post:
       tags: [creneaux]
       operationId: ouvrirCreneau
@@ -109,8 +131,14 @@ paths:
                 $ref: "#/components/schemas/Creneau"
         "400":
           $ref: "#/components/responses/RequeteInvalide"
+        "413":
+          $ref: "#/components/responses/CorpsTropVolumineux"
+        "415":
+          $ref: "#/components/responses/TypeContenuNonSupporte"
         "422":
           $ref: "#/components/responses/RegleMetierNonRespectee"
+        "500":
+          $ref: "#/components/responses/ErreurInterne"
 
   /creneaux/{creneauId}:
     parameters:
@@ -126,8 +154,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Creneau"
+        "400":
+          $ref: "#/components/responses/RequeteInvalide"
         "404":
           $ref: "#/components/responses/CreneauIntrouvable"
+        "500":
+          $ref: "#/components/responses/ErreurInterne"
 
   /creneaux/{creneauId}/reservations:
     parameters:
@@ -160,6 +192,12 @@ paths:
           $ref: "#/components/responses/CreneauIntrouvable"
         "409":
           $ref: "#/components/responses/CreneauComplet"
+        "413":
+          $ref: "#/components/responses/CorpsTropVolumineux"
+        "415":
+          $ref: "#/components/responses/TypeContenuNonSupporte"
+        "500":
+          $ref: "#/components/responses/ErreurInterne"
 
   /produits:
     get:
@@ -179,6 +217,8 @@ paths:
                 $ref: "#/components/schemas/PageProduits"
         "400":
           $ref: "#/components/responses/RequeteInvalide"
+        "500":
+          $ref: "#/components/responses/ErreurInterne"
     post:
       tags: [produits]
       operationId: creerProduit
@@ -201,8 +241,14 @@ paths:
                 $ref: "#/components/schemas/Produit"
         "400":
           $ref: "#/components/responses/RequeteInvalide"
+        "413":
+          $ref: "#/components/responses/CorpsTropVolumineux"
+        "415":
+          $ref: "#/components/responses/TypeContenuNonSupporte"
         "422":
           $ref: "#/components/responses/RegleMetierNonRespectee"
+        "500":
+          $ref: "#/components/responses/ErreurInterne"
 
   /produits/{produitId}:
     parameters:
@@ -218,8 +264,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Produit"
+        "400":
+          $ref: "#/components/responses/RequeteInvalide"
         "404":
           $ref: "#/components/responses/RessourceIntrouvable"
+        "500":
+          $ref: "#/components/responses/ErreurInterne"
     patch:
       tags: [produits]
       operationId: modifierProduit
@@ -242,8 +292,14 @@ paths:
           $ref: "#/components/responses/RequeteInvalide"
         "404":
           $ref: "#/components/responses/RessourceIntrouvable"
+        "413":
+          $ref: "#/components/responses/CorpsTropVolumineux"
+        "415":
+          $ref: "#/components/responses/TypeContenuNonSupporte"
         "422":
           $ref: "#/components/responses/RegleMetierNonRespectee"
+        "500":
+          $ref: "#/components/responses/ErreurInterne"
 
   /utilisateurs:
     get:
@@ -263,6 +319,8 @@ paths:
                 $ref: "#/components/schemas/PageUtilisateurs"
         "400":
           $ref: "#/components/responses/RequeteInvalide"
+        "500":
+          $ref: "#/components/responses/ErreurInterne"
     post:
       tags: [utilisateurs]
       operationId: creerUtilisateur
@@ -286,8 +344,14 @@ paths:
                 $ref: "#/components/schemas/Utilisateur"
         "400":
           $ref: "#/components/responses/RequeteInvalide"
+        "413":
+          $ref: "#/components/responses/CorpsTropVolumineux"
+        "415":
+          $ref: "#/components/responses/TypeContenuNonSupporte"
         "422":
           $ref: "#/components/responses/RegleMetierNonRespectee"
+        "500":
+          $ref: "#/components/responses/ErreurInterne"
 
   /utilisateurs/{utilisateurId}:
     parameters:
@@ -303,8 +367,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Utilisateur"
+        "400":
+          $ref: "#/components/responses/RequeteInvalide"
         "404":
           $ref: "#/components/responses/RessourceIntrouvable"
+        "500":
+          $ref: "#/components/responses/ErreurInterne"
     patch:
       tags: [utilisateurs]
       operationId: modifierUtilisateur
@@ -327,8 +395,14 @@ paths:
           $ref: "#/components/responses/RequeteInvalide"
         "404":
           $ref: "#/components/responses/RessourceIntrouvable"
+        "413":
+          $ref: "#/components/responses/CorpsTropVolumineux"
+        "415":
+          $ref: "#/components/responses/TypeContenuNonSupporte"
         "422":
           $ref: "#/components/responses/RegleMetierNonRespectee"
+        "500":
+          $ref: "#/components/responses/ErreurInterne"
 
   /commandes:
     get:
@@ -368,6 +442,8 @@ paths:
                 $ref: "#/components/schemas/PageCommandes"
         "400":
           $ref: "#/components/responses/RequeteInvalide"
+        "500":
+          $ref: "#/components/responses/ErreurInterne"
     post:
       tags: [commandes]
       operationId: passerCommande
@@ -395,8 +471,14 @@ paths:
                 $ref: "#/components/schemas/Commande"
         "400":
           $ref: "#/components/responses/RequeteInvalide"
+        "413":
+          $ref: "#/components/responses/CorpsTropVolumineux"
+        "415":
+          $ref: "#/components/responses/TypeContenuNonSupporte"
         "422":
           $ref: "#/components/responses/RegleMetierNonRespectee"
+        "500":
+          $ref: "#/components/responses/ErreurInterne"
 
   /commandes/{commandeId}:
     parameters:
@@ -412,8 +494,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Commande"
+        "400":
+          $ref: "#/components/responses/RequeteInvalide"
         "404":
           $ref: "#/components/responses/RessourceIntrouvable"
+        "500":
+          $ref: "#/components/responses/ErreurInterne"
 
   /commandes/{commandeId}/statut:
     parameters:
@@ -444,6 +530,12 @@ paths:
           $ref: "#/components/responses/RessourceIntrouvable"
         "409":
           $ref: "#/components/responses/TransitionInterdite"
+        "413":
+          $ref: "#/components/responses/CorpsTropVolumineux"
+        "415":
+          $ref: "#/components/responses/TypeContenuNonSupporte"
+        "500":
+          $ref: "#/components/responses/ErreurInterne"
 
 components:
   parameters:
@@ -452,6 +544,27 @@ components:
       in: path
       required: true
       description: Identifiant du créneau de retrait
+      schema:
+        $ref: "#/components/schemas/Identifiant"
+    ProduitId:
+      name: produitId
+      in: path
+      required: true
+      description: Identifiant du produit
+      schema:
+        $ref: "#/components/schemas/Identifiant"
+    UtilisateurId:
+      name: utilisateurId
+      in: path
+      required: true
+      description: Identifiant de l'utilisateur
+      schema:
+        $ref: "#/components/schemas/Identifiant"
+    CommandeId:
+      name: commandeId
+      in: path
+      required: true
+      description: Identifiant de la commande
       schema:
         $ref: "#/components/schemas/Identifiant"
     Limite:
@@ -486,8 +599,8 @@ components:
   schemas:
     Identifiant:
       type: string
-      minLength: 1
-      description: Identifiant opaque généré par le service
+      format: uuid
+      description: Identifiant (UUID) généré par le service ; tout autre format est refusé (400)
       examples: [3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b]
 
     NouveauCreneau:
@@ -748,14 +861,17 @@ components:
     Probleme:
       type: object
       description: Détail d'une erreur (RFC 9457, Problem Details for HTTP APIs)
-      required: [title, status]
+      required: [type, title, status, instance]
       properties:
         type:
           type: string
-          format: uri-reference
-          default: about:blank
+          format: uri
+          description: Type stable de l'erreur (voir le tableau de la section *Erreurs*)
+          examples:
+            [https://commande-de-repas.example/problemes/creneau-complet]
         title:
           type: string
+          description: Résumé lisible du type d'erreur, identique pour toutes les erreurs de ce type
           examples: [Créneau complet]
         status:
           type: integer
@@ -764,10 +880,34 @@ components:
           examples: [409]
         detail:
           type: string
-          examples: [Le créneau "3f2b8c1e" a atteint sa capacité maximale (10).]
+          description: Explication propre à cette occurrence, pour aider le client à corriger sa requête (absent pour une erreur 500)
+          examples:
+            [
+              'Le créneau "3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b" a atteint sa capacité maximale (10).',
+            ]
         instance:
           type: string
           format: uri-reference
+          description: Chemin de la requête qui a produit l'erreur
+          examples:
+            [/creneaux/3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b/reservations]
+        erreurs:
+          type: array
+          description: Détail par champ, présent seulement pour une entrée non conforme (400 `entree-invalide`)
+          items:
+            $ref: "#/components/schemas/ErreurChamp"
+
+    ErreurChamp:
+      type: object
+      required: [champ, message]
+      properties:
+        champ:
+          type: string
+          description: Nom du champ fautif (corps, paramètre de chemin ou de query string)
+          examples: [capaciteMax]
+        message:
+          type: string
+          examples: [Nombre entier attendu (pas une chaîne).]
 
   responses:
     RessourceIntrouvable:
@@ -783,11 +923,33 @@ components:
           schema:
             $ref: "#/components/schemas/Probleme"
     RequeteInvalide:
-      description: Requête invalide (paramètre ou corps non conforme au schéma)
+      description: Requête invalide (paramètre ou corps non conforme au schéma, ou JSON mal formé)
       content:
         application/problem+json:
           schema:
             $ref: "#/components/schemas/Probleme"
+          examples:
+            entreeInvalide:
+              summary: Corps non conforme au schéma
+              value:
+                type: https://commande-de-repas.example/problemes/entree-invalide
+                title: Requête invalide
+                status: 400
+                detail: La requête ne respecte pas le contrat de l'API.
+                instance: /creneaux
+                erreurs:
+                  - champ: debut
+                    message: "Date-heure ISO 8601 avec fuseau attendue (ex : 2026-12-15T11:30:00Z)."
+                  - champ: capaciteMax
+                    message: Nombre entier attendu (pas une chaîne).
+            jsonMalForme:
+              summary: Corps qui n'est pas du JSON valide
+              value:
+                type: https://commande-de-repas.example/problemes/json-mal-forme
+                title: Corps JSON mal formé
+                status: 400
+                detail: Le corps de la requête n'est pas un JSON valide.
+                instance: /creneaux
     RegleMetierNonRespectee:
       description: Requête bien formée mais refusée par une règle métier (par exemple début postérieur à la fin)
       content:
@@ -806,3 +968,26 @@ components:
         application/problem+json:
           schema:
             $ref: "#/components/schemas/Probleme"
+    CorpsTropVolumineux:
+      description: Le corps de la requête dépasse 16 Kio
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Probleme"
+    TypeContenuNonSupporte:
+      description: Le corps n'est pas envoyé en `application/json`
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Probleme"
+    ErreurInterne:
+      description: Erreur inattendue ; la réponse ne contient aucun détail interne (la trace est dans les logs du service)
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Probleme"
+          example:
+            type: https://commande-de-repas.example/problemes/erreur-interne
+            title: Erreur interne du serveur
+            status: 500
+            instance: /creneaux

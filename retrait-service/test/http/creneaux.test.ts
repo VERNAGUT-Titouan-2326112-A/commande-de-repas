@@ -3,11 +3,17 @@ import { describe, expect, it } from "vitest";
 import { construireApp } from "../../src/infrastructure/http/app";
 import { OuvrirCreneau, ReserverCommande, ConsulterCreneau, ListerCreneaux } from "../../src/application/cas-usage";
 import { CreneauRepositoryMemoire } from "../../src/infrastructure/memoire/creneau-repository-memoire";
+import { UuidsSequentiels } from "../unit/doublures";
+
+// Les routes valident le format UUID des identifiants (TP-03, partie B) :
+// les tests utilisent donc des UUID prévisibles.
+const CRENEAU_1 = "cccccccc-0000-4000-8000-000000000001";
+const COMMANDE_1 = "dddddddd-0000-4000-8000-000000000001";
 
 describe("API créneaux", () => {
   it("POST /creneaux crée un créneau", async () => {
     const repo = new CreneauRepositoryMemoire();
-    const ouvrirCreneau = new OuvrirCreneau(repo, { nouveau: () => "cr-1" });
+    const ouvrirCreneau = new OuvrirCreneau(repo, new UuidsSequentiels("c"));
     const reserverCommande = new ReserverCommande(repo);
     const consulterCreneau = new ConsulterCreneau(repo);
     const listerCreneaux = new ListerCreneaux(repo);
@@ -24,7 +30,7 @@ describe("API créneaux", () => {
     });
 
     expect(r.statusCode).toBe(201);
-    expect(r.headers.location).toBe("/creneaux/cr-1");
+    expect(r.headers.location).toBe(`/creneaux/${CRENEAU_1}`);
     expect(r.json().placesRestantes).toBe(10);
 
     await app.close();
@@ -32,7 +38,7 @@ describe("API créneaux", () => {
 
   it("POST /creneaux/:creneauId/reservations réserve une commande", async () => {
     const repo = new CreneauRepositoryMemoire();
-    const ouvrirCreneau = new OuvrirCreneau(repo, { nouveau: () => "cr-1" });
+    const ouvrirCreneau = new OuvrirCreneau(repo, new UuidsSequentiels("c"));
     const reserverCommande = new ReserverCommande(repo);
     const consulterCreneau = new ConsulterCreneau(repo);
     const listerCreneaux = new ListerCreneaux(repo);
@@ -50,12 +56,12 @@ describe("API créneaux", () => {
 
     const r = await app.inject({
       method: "POST",
-      url: "/creneaux/cr-1/reservations",
-      payload: { commandeId: "cmd-1" },
+      url: `/creneaux/${CRENEAU_1}/reservations`,
+      payload: { commandeId: COMMANDE_1 },
     });
 
     expect(r.statusCode).toBe(200);
-    expect(r.json().commandeIds).toEqual(["cmd-1"]);
+    expect(r.json().commandeIds).toEqual([COMMANDE_1]);
     expect(r.json().placesRestantes).toBe(9);
 
     await app.close();
@@ -63,7 +69,7 @@ describe("API créneaux", () => {
 
   it("GET /creneaux/:creneauId consulte un créneau", async () => {
     const repo = new CreneauRepositoryMemoire();
-    const ouvrirCreneau = new OuvrirCreneau(repo, { nouveau: () => "cr-1" });
+    const ouvrirCreneau = new OuvrirCreneau(repo, new UuidsSequentiels("c"));
     const reserverCommande = new ReserverCommande(repo);
     const consulterCreneau = new ConsulterCreneau(repo);
     const listerCreneaux = new ListerCreneaux(repo);
@@ -75,17 +81,17 @@ describe("API créneaux", () => {
       10
     );
 
-    const r = await app.inject({ method: "GET", url: "/creneaux/cr-1" });
+    const r = await app.inject({ method: "GET", url: `/creneaux/${CRENEAU_1}` });
 
     expect(r.statusCode).toBe(200);
-    expect(r.json().id).toBe("cr-1");
+    expect(r.json().id).toBe(CRENEAU_1);
 
     await app.close();
   });
 
   it("GET /creneaux liste les créneaux", async () => {
     const repo = new CreneauRepositoryMemoire();
-    const ouvrirCreneau = new OuvrirCreneau(repo, { nouveau: () => "cr-1" });
+    const ouvrirCreneau = new OuvrirCreneau(repo, new UuidsSequentiels("c"));
     const reserverCommande = new ReserverCommande(repo);
     const consulterCreneau = new ConsulterCreneau(repo);
     const listerCreneaux = new ListerCreneaux(repo);
