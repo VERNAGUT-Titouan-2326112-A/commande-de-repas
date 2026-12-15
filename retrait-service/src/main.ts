@@ -34,3 +34,9 @@ await app.listen({
   host: "0.0.0.0",
   port: Number(process.env.PORT ?? 3000),
 });
+
+// Une connexion inactive du pool peut tomber (PostgreSQL redémarré, réseau coupé).
+// Sans ce gestionnaire, l'événement "error" non écouté arrête tout le processus.
+// Avec lui, on journalise ; les requêtes suivantes échouent proprement en 500
+// (gestionnaire d'erreurs unique) et le pool rouvre des connexions dès que la base revient.
+pool.on("error", (erreur) => app.log.error({ err: erreur }, "Connexion PostgreSQL perdue"));

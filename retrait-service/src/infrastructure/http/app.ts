@@ -1,4 +1,4 @@
-import Fastify, { type FastifyInstance } from "fastify";
+import Fastify, { type FastifyInstance, type FastifyServerOptions } from "fastify";
 import swagger from "@fastify/swagger";
 import swaggerUi from "@fastify/swagger-ui";
 import { fileURLToPath } from "node:url";
@@ -16,6 +16,7 @@ import {
     ListerCreneauxQuery,
 } from "./Schema";
 import { validerRequete } from "./Validation";
+import { enregistrerGestionnaireErreurs } from "./gestionnaire-erreurs";
 
 export type CasUsage = {
     ouvrirCreneau: OuvrirCreneau;
@@ -37,8 +38,24 @@ function versRepresentation(creneau: CreneauRetrait) {
 
 const CONTRAT = fileURLToPath(new URL("../../../openapi.yaml", import.meta.url));
 
-export async function construireApp(casUsage: CasUsage): Promise<FastifyInstance> {
-    const app = Fastify({ logger: process.env.NODE_ENV !== "test" });
+// Taille maximale d'un corps de requête : nos corps font quelques dizaines d'octets.
+// Au-delà, Fastify refuse la requête et le gestionnaire répond 413.
+export const TAILLE_MAX_CORPS = 16 * 1024;
+
+export interface OptionsApp {
+    // Configuration du logger Fastify (les tests peuvent y brancher un flux pour lire les logs).
+    journal?: FastifyServerOptions["logger"];
+}
+
+export async function construireApp(casUsage: CasUsage, options: OptionsApp = {}): Promise<FastifyInstance> {
+    const app = Fastify({
+        logger: options.journal ?? process.env.NODE_ENV !== "test",
+        bodyLimit: TAILLE_MAX_CORPS,
+    });
+
+    // Gestionnaire d'erreurs unique, enregistré une seule fois, avant les plugins et les routes
+    // pour qu'ils en héritent tous.
+    enregistrerGestionnaireErreurs(app);
 
     await app.register(swagger, {
         mode: "static",
@@ -51,7 +68,8 @@ export async function construireApp(casUsage: CasUsage): Promise<FastifyInstance
 
     // Chaque route valide ses entrées avec validerRequete : en cas d'entrée invalide,
     // une EntreeInvalideError unique (détail par champ) est levée AVANT tout appel
-    // de cas d'usage. Aucune route ne contient de try / catch.
+    // de cas d'usage. Les routes n'interceptent aucune erreur et ne choisissent aucun
+    // statut d'erreur : tout remonte au gestionnaire unique (gestionnaire-erreurs.ts).
 
     // Ouvrir un créneau
     app.post("/creneaux", async (requete, reponse) => {

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { EntreeInvalideError, type ErreurChamp } from "./erreurs-http";
 
 /*
  * Validation à la frontière HTTP.
@@ -10,22 +11,10 @@ import { z } from "zod";
  *
  * Comme validerRequete est appelée en tête de chaque route, une entrée invalide
  * ne peut jamais atteindre un cas d'usage.
+ * Le statut (400) n'est pas choisi ici : c'est la table du gestionnaire d'erreurs
+ * (gestionnaire-erreurs.ts) qui traduit le code "entree-invalide" en statut.
  */
 
-export interface ErreurChamp {
-    champ: string;
-    message: string;
-}
-
-export class EntreeInvalideError extends Error {
-    // Reconnu par Fastify : en attendant le gestionnaire unique, la réponse est déjà un 400
-    readonly statusCode = 400;
-
-    constructor(readonly erreurs: ErreurChamp[]) {
-        super("La requête ne respecte pas le contrat de l'API.");
-        this.name = "EntreeInvalideError";
-    }
-}
 
 type Emplacement = "corps" | "chemin" | "query";
 
