@@ -41,12 +41,10 @@ info:
     | 404 | `route-inconnue` | aucune route ne correspond |
     | 404 | `creneau-introuvable` | aucun créneau ne porte cet identifiant |
     | 409 | `creneau-complet` | le créneau a atteint sa capacité maximale |
-    | 409 | `transition-statut-interdite` | la commande n'est plus `en attente` |
     | 413 | `corps-trop-volumineux` | corps de plus de 16 Kio |
     | 415 | `type-contenu-non-supporte` | corps qui n'est pas du JSON |
     | 422 | `horaire-invalide` | début postérieur ou égal à la fin |
     | 422 | `capacite-invalide` | capacité maximale nulle ou négative |
-    | 422 | `prix-invalide`, `email-invalide`, `champ-obligatoire` | règle métier sur un produit ou un utilisateur |
     | 500 | `erreur-interne` | erreur inattendue, sans détail (la trace est dans les logs du service) |
   license:
     name: MIT
@@ -737,12 +735,12 @@ components:
           examples: [Nombre entier attendu (pas une chaîne).]
 
   responses:
-    RessourceIntrouvable:
-      description: Aucune ressource ne porte cet identifiant
-      content:
-        application/problem+json:
-          schema:
-            $ref: "#/components/schemas/Probleme"
+    # RessourceIntrouvable:
+    #   description: Aucune ressource ne porte cet identifiant
+    #   content:
+    #     application/problem+json:
+    #       schema:
+    #         $ref: "#/components/schemas/Probleme"
     # TransitionInterdite:
     #   description: Transition de statut interdite depuis le statut actuel de la commande
     #   content:
