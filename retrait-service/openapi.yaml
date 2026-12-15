@@ -61,12 +61,10 @@ tags:
     description: Supervision
   - name: creneaux
     description: Créneaux de retrait et réservation de commandes sur un créneau
-  - name: commandes
-    description: Commandes de repas et leur cycle de vie
-  - name: produits
-    description: Catalogue des produits (prix en centimes)
-  - name: utilisateurs
-    description: Utilisateurs qui passent des commandes
+  # - name: commandes
+  #   description: Commandes de repas et leur cycle de vie
+  # - name: produits
+  #   description: Catalogue des produits (prix en centimes)
 paths:
   /sante:
     get:
@@ -199,343 +197,240 @@ paths:
         "500":
           $ref: "#/components/responses/ErreurInterne"
 
-  /produits:
-    get:
-      tags: [produits]
-      operationId: listerProduits
-      summary: Lister les produits (paginé)
-      description: Renvoie une page de produits, triés par nom puis par identifiant.
-      parameters:
-        - $ref: "#/components/parameters/Limite"
-        - $ref: "#/components/parameters/Decalage"
-      responses:
-        "200":
-          description: Page de produits
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/PageProduits"
-        "400":
-          $ref: "#/components/responses/RequeteInvalide"
-        "500":
-          $ref: "#/components/responses/ErreurInterne"
-    post:
-      tags: [produits]
-      operationId: creerProduit
-      summary: Ajouter un produit au catalogue
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/NouveauProduit"
-      responses:
-        "201":
-          description: Produit créé
-          headers:
-            Location:
-              $ref: "#/components/headers/Location"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Produit"
-        "400":
-          $ref: "#/components/responses/RequeteInvalide"
-        "413":
-          $ref: "#/components/responses/CorpsTropVolumineux"
-        "415":
-          $ref: "#/components/responses/TypeContenuNonSupporte"
-        "422":
-          $ref: "#/components/responses/RegleMetierNonRespectee"
-        "500":
-          $ref: "#/components/responses/ErreurInterne"
+  # /produits:
+  #   get:
+  #     tags: [produits]
+  #     operationId: listerProduits
+  #     summary: Lister les produits (paginé)
+  #     description: Renvoie une page de produits, triés par nom puis par identifiant.
+  #     parameters:
+  #       - $ref: "#/components/parameters/Limite"
+  #       - $ref: "#/components/parameters/Decalage"
+  #     responses:
+  #       "200":
+  #         description: Page de produits
+  #         content:
+  #           application/json:
+  #             schema:
+  #               $ref: "#/components/schemas/PageProduits"
+  #       "400":
+  #         $ref: "#/components/responses/RequeteInvalide"
+  #       "500":
+  #         $ref: "#/components/responses/ErreurInterne"
+  #   post:
+  #     tags: [produits]
+  #     operationId: creerProduit
+  #     summary: Ajouter un produit au catalogue
+  #     requestBody:
+  #       required: true
+  #       content:
+  #         application/json:
+  #           schema:
+  #             $ref: "#/components/schemas/NouveauProduit"
+  #     responses:
+  #       "201":
+  #         description: Produit créé
+  #         headers:
+  #           Location:
+  #             $ref: "#/components/headers/Location"
+  #         content:
+  #           application/json:
+  #             schema:
+  #               $ref: "#/components/schemas/Produit"
+  #       "400":
+  #         $ref: "#/components/responses/RequeteInvalide"
+  #       "413":
+  #         $ref: "#/components/responses/CorpsTropVolumineux"
+  #       "415":
+  #         $ref: "#/components/responses/TypeContenuNonSupporte"
+  #       "422":
+  #         $ref: "#/components/responses/RegleMetierNonRespectee"
+  #       "500":
+  #         $ref: "#/components/responses/ErreurInterne"
 
-  /produits/{produitId}:
-    parameters:
-      - $ref: "#/components/parameters/ProduitId"
-    get:
-      tags: [produits]
-      operationId: consulterProduit
-      summary: Consulter un produit
-      responses:
-        "200":
-          description: Le produit demandé
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Produit"
-        "400":
-          $ref: "#/components/responses/RequeteInvalide"
-        "404":
-          $ref: "#/components/responses/RessourceIntrouvable"
-        "500":
-          $ref: "#/components/responses/ErreurInterne"
-    patch:
-      tags: [produits]
-      operationId: modifierProduit
-      summary: Modifier le nom ou le prix d'un produit
-      description: Seuls les champs présents dans le corps sont modifiés.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/ModificationProduit"
-      responses:
-        "200":
-          description: Produit modifié
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Produit"
-        "400":
-          $ref: "#/components/responses/RequeteInvalide"
-        "404":
-          $ref: "#/components/responses/RessourceIntrouvable"
-        "413":
-          $ref: "#/components/responses/CorpsTropVolumineux"
-        "415":
-          $ref: "#/components/responses/TypeContenuNonSupporte"
-        "422":
-          $ref: "#/components/responses/RegleMetierNonRespectee"
-        "500":
-          $ref: "#/components/responses/ErreurInterne"
+  # /produits/{produitId}:
+  #   parameters:
+  #     - $ref: "#/components/parameters/ProduitId"
+  #   get:
+  #     tags: [produits]
+  #     operationId: consulterProduit
+  #     summary: Consulter un produit
+  #     responses:
+  #       "200":
+  #         description: Le produit demandé
+  #         content:
+  #           application/json:
+  #             schema:
+  #               $ref: "#/components/schemas/Produit"
+  #       "400":
+  #         $ref: "#/components/responses/RequeteInvalide"
+  #       "404":
+  #         $ref: "#/components/responses/RessourceIntrouvable"
+  #       "500":
+  #         $ref: "#/components/responses/ErreurInterne"
+  #   patch:
+  #     tags: [produits]
+  #     operationId: modifierProduit
+  #     summary: Modifier le nom ou le prix d'un produit
+  #     description: Seuls les champs présents dans le corps sont modifiés.
+  #     requestBody:
+  #       required: true
+  #       content:
+  #         application/json:
+  #           schema:
+  #             $ref: "#/components/schemas/ModificationProduit"
+  #     responses:
+  #       "200":
+  #         description: Produit modifié
+  #         content:
+  #           application/json:
+  #             schema:
+  #               $ref: "#/components/schemas/Produit"
+  #       "400":
+  #         $ref: "#/components/responses/RequeteInvalide"
+  #       "404":
+  #         $ref: "#/components/responses/RessourceIntrouvable"
+  #       "413":
+  #         $ref: "#/components/responses/CorpsTropVolumineux"
+  #       "415":
+  #         $ref: "#/components/responses/TypeContenuNonSupporte"
+  #       "422":
+  #         $ref: "#/components/responses/RegleMetierNonRespectee"
+  #       "500":
+  #         $ref: "#/components/responses/ErreurInterne"
 
-  /utilisateurs:
-    get:
-      tags: [utilisateurs]
-      operationId: listerUtilisateurs
-      summary: Lister les utilisateurs (paginé)
-      description: Renvoie une page d'utilisateurs, triés par nom, prénom puis identifiant.
-      parameters:
-        - $ref: "#/components/parameters/Limite"
-        - $ref: "#/components/parameters/Decalage"
-      responses:
-        "200":
-          description: Page d'utilisateurs
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/PageUtilisateurs"
-        "400":
-          $ref: "#/components/responses/RequeteInvalide"
-        "500":
-          $ref: "#/components/responses/ErreurInterne"
-    post:
-      tags: [utilisateurs]
-      operationId: creerUtilisateur
-      summary: Créer un utilisateur
-      description: L'email est enregistré sans espaces et en minuscules.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/NouvelUtilisateur"
-      responses:
-        "201":
-          description: Utilisateur créé
-          headers:
-            Location:
-              $ref: "#/components/headers/Location"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Utilisateur"
-        "400":
-          $ref: "#/components/responses/RequeteInvalide"
-        "413":
-          $ref: "#/components/responses/CorpsTropVolumineux"
-        "415":
-          $ref: "#/components/responses/TypeContenuNonSupporte"
-        "422":
-          $ref: "#/components/responses/RegleMetierNonRespectee"
-        "500":
-          $ref: "#/components/responses/ErreurInterne"
+  # /commandes:
+  #   get:
+  #     tags: [commandes]
+  #     operationId: listerCommandes
+  #     summary: Lister les commandes (paginé, filtrable)
+  #     description: |
+  #       Renvoie une page de commandes, triées par identifiant.
+  #       Les filtres facultatifs se combinent (ET logique).
+  #     parameters:
+  #       - $ref: "#/components/parameters/Limite"
+  #       - $ref: "#/components/parameters/Decalage"
+  #       - name: statut
+  #         in: query
+  #         required: false
+  #         description: Ne garder que les commandes dans ce statut
+  #         schema:
+  #           $ref: "#/components/schemas/StatutCommande"
+  #       - name: utilisateurId
+  #         in: query
+  #         required: false
+  #         description: Ne garder que les commandes de cet utilisateur
+  #         schema:
+  #           $ref: "#/components/schemas/Identifiant"
+  #       - name: creneauId
+  #         in: query
+  #         required: false
+  #         description: Ne garder que les commandes de ce créneau
+  #         schema:
+  #           $ref: "#/components/schemas/Identifiant"
+  #     responses:
+  #       "200":
+  #         description: Page de commandes
+  #         content:
+  #           application/json:
+  #             schema:
+  #               $ref: "#/components/schemas/PageCommandes"
+  #       "400":
+  #         $ref: "#/components/responses/RequeteInvalide"
+  #       "500":
+  #         $ref: "#/components/responses/ErreurInterne"
+  #   post:
+  #     tags: [commandes]
+  #     operationId: passerCommande
+  #     summary: Passer une commande
+  #     description: |
+  #       Crée une commande au statut `en attente` pour un utilisateur, un produit et un créneau.
+  #       Renvoie `422` si l'un des identifiants référencés n'existe pas.
+  #       La réservation de la commande sur le créneau se fait ensuite avec
+  #       `POST /creneaux/{creneauId}/reservations`.
+  #     requestBody:
+  #       required: true
+  #       content:
+  #         application/json:
+  #           schema:
+  #             $ref: "#/components/schemas/NouvelleCommande"
+  #     responses:
+  #       "201":
+  #         description: Commande créée
+  #         headers:
+  #           Location:
+  #             $ref: "#/components/headers/Location"
+  #         content:
+  #           application/json:
+  #             schema:
+  #               $ref: "#/components/schemas/Commande"
+  #       "400":
+  #         $ref: "#/components/responses/RequeteInvalide"
+  #       "413":
+  #         $ref: "#/components/responses/CorpsTropVolumineux"
+  #       "415":
+  #         $ref: "#/components/responses/TypeContenuNonSupporte"
+  #       "422":
+  #         $ref: "#/components/responses/RegleMetierNonRespectee"
+  #       "500":
+  #         $ref: "#/components/responses/ErreurInterne"
 
-  /utilisateurs/{utilisateurId}:
-    parameters:
-      - $ref: "#/components/parameters/UtilisateurId"
-    get:
-      tags: [utilisateurs]
-      operationId: consulterUtilisateur
-      summary: Consulter un utilisateur
-      responses:
-        "200":
-          description: L'utilisateur demandé
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Utilisateur"
-        "400":
-          $ref: "#/components/responses/RequeteInvalide"
-        "404":
-          $ref: "#/components/responses/RessourceIntrouvable"
-        "500":
-          $ref: "#/components/responses/ErreurInterne"
-    patch:
-      tags: [utilisateurs]
-      operationId: modifierUtilisateur
-      summary: Modifier le prénom, le nom ou l'email d'un utilisateur
-      description: Seuls les champs présents dans le corps sont modifiés.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/ModificationUtilisateur"
-      responses:
-        "200":
-          description: Utilisateur modifié
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Utilisateur"
-        "400":
-          $ref: "#/components/responses/RequeteInvalide"
-        "404":
-          $ref: "#/components/responses/RessourceIntrouvable"
-        "413":
-          $ref: "#/components/responses/CorpsTropVolumineux"
-        "415":
-          $ref: "#/components/responses/TypeContenuNonSupporte"
-        "422":
-          $ref: "#/components/responses/RegleMetierNonRespectee"
-        "500":
-          $ref: "#/components/responses/ErreurInterne"
+  # /commandes/{commandeId}:
+  #   parameters:
+  #     - $ref: "#/components/parameters/CommandeId"
+  #   get:
+  #     tags: [commandes]
+  #     operationId: consulterCommande
+  #     summary: Consulter une commande
+  #     responses:
+  #       "200":
+  #         description: La commande demandée
+  #         content:
+  #           application/json:
+  #             schema:
+  #               $ref: "#/components/schemas/Commande"
+  #       "400":
+  #         $ref: "#/components/responses/RequeteInvalide"
+  #       "404":
+  #         $ref: "#/components/responses/RessourceIntrouvable"
+  #       "500":
+  #         $ref: "#/components/responses/ErreurInterne"
 
-  /commandes:
-    get:
-      tags: [commandes]
-      operationId: listerCommandes
-      summary: Lister les commandes (paginé, filtrable)
-      description: |
-        Renvoie une page de commandes, triées par identifiant.
-        Les filtres facultatifs se combinent (ET logique).
-      parameters:
-        - $ref: "#/components/parameters/Limite"
-        - $ref: "#/components/parameters/Decalage"
-        - name: statut
-          in: query
-          required: false
-          description: Ne garder que les commandes dans ce statut
-          schema:
-            $ref: "#/components/schemas/StatutCommande"
-        - name: utilisateurId
-          in: query
-          required: false
-          description: Ne garder que les commandes de cet utilisateur
-          schema:
-            $ref: "#/components/schemas/Identifiant"
-        - name: creneauId
-          in: query
-          required: false
-          description: Ne garder que les commandes de ce créneau
-          schema:
-            $ref: "#/components/schemas/Identifiant"
-      responses:
-        "200":
-          description: Page de commandes
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/PageCommandes"
-        "400":
-          $ref: "#/components/responses/RequeteInvalide"
-        "500":
-          $ref: "#/components/responses/ErreurInterne"
-    post:
-      tags: [commandes]
-      operationId: passerCommande
-      summary: Passer une commande
-      description: |
-        Crée une commande au statut `en attente` pour un utilisateur, un produit et un créneau.
-        Renvoie `422` si l'un des identifiants référencés n'existe pas.
-        La réservation de la commande sur le créneau se fait ensuite avec
-        `POST /creneaux/{creneauId}/reservations`.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/NouvelleCommande"
-      responses:
-        "201":
-          description: Commande créée
-          headers:
-            Location:
-              $ref: "#/components/headers/Location"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Commande"
-        "400":
-          $ref: "#/components/responses/RequeteInvalide"
-        "413":
-          $ref: "#/components/responses/CorpsTropVolumineux"
-        "415":
-          $ref: "#/components/responses/TypeContenuNonSupporte"
-        "422":
-          $ref: "#/components/responses/RegleMetierNonRespectee"
-        "500":
-          $ref: "#/components/responses/ErreurInterne"
-
-  /commandes/{commandeId}:
-    parameters:
-      - $ref: "#/components/parameters/CommandeId"
-    get:
-      tags: [commandes]
-      operationId: consulterCommande
-      summary: Consulter une commande
-      responses:
-        "200":
-          description: La commande demandée
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Commande"
-        "400":
-          $ref: "#/components/responses/RequeteInvalide"
-        "404":
-          $ref: "#/components/responses/RessourceIntrouvable"
-        "500":
-          $ref: "#/components/responses/ErreurInterne"
-
-  /commandes/{commandeId}/statut:
-    parameters:
-      - $ref: "#/components/parameters/CommandeId"
-    put:
-      tags: [commandes]
-      operationId: changerStatutCommande
-      summary: Marquer une commande prête ou l'annuler
-      description: |
-        Seules les transitions `en attente` vers `pret` et `en attente` vers `annulé` sont permises.
-        Toute autre transition est refusée (`409`).
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/ChangementStatut"
-      responses:
-        "200":
-          description: Statut changé ; renvoie la commande mise à jour
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Commande"
-        "400":
-          $ref: "#/components/responses/RequeteInvalide"
-        "404":
-          $ref: "#/components/responses/RessourceIntrouvable"
-        "409":
-          $ref: "#/components/responses/TransitionInterdite"
-        "413":
-          $ref: "#/components/responses/CorpsTropVolumineux"
-        "415":
-          $ref: "#/components/responses/TypeContenuNonSupporte"
-        "500":
-          $ref: "#/components/responses/ErreurInterne"
+  # /commandes/{commandeId}/statut:
+  #   parameters:
+  #     - $ref: "#/components/parameters/CommandeId"
+  #   put:
+  #     tags: [commandes]
+  #     operationId: changerStatutCommande
+  #     summary: Marquer une commande prête ou l'annuler
+  #     description: |
+  #       Seules les transitions `en attente` vers `pret` et `en attente` vers `annulé` sont permises.
+  #       Toute autre transition est refusée (`409`).
+  #     requestBody:
+  #       required: true
+  #       content:
+  #         application/json:
+  #           schema:
+  #             $ref: "#/components/schemas/ChangementStatut"
+  #     responses:
+  #       "200":
+  #         description: Statut changé ; renvoie la commande mise à jour
+  #         content:
+  #           application/json:
+  #             schema:
+  #               $ref: "#/components/schemas/Commande"
+  #       "400":
+  #         $ref: "#/components/responses/RequeteInvalide"
+  #       "404":
+  #         $ref: "#/components/responses/RessourceIntrouvable"
+  #       "409":
+  #         $ref: "#/components/responses/TransitionInterdite"
+  #       "413":
+  #         $ref: "#/components/responses/CorpsTropVolumineux"
+  #       "415":
+  #         $ref: "#/components/responses/TypeContenuNonSupporte"
+  #       "500":
+  #         $ref: "#/components/responses/ErreurInterne"
 
 components:
   parameters:
@@ -546,27 +441,20 @@ components:
       description: Identifiant du créneau de retrait
       schema:
         $ref: "#/components/schemas/Identifiant"
-    ProduitId:
-      name: produitId
-      in: path
-      required: true
-      description: Identifiant du produit
-      schema:
-        $ref: "#/components/schemas/Identifiant"
-    UtilisateurId:
-      name: utilisateurId
-      in: path
-      required: true
-      description: Identifiant de l'utilisateur
-      schema:
-        $ref: "#/components/schemas/Identifiant"
-    CommandeId:
-      name: commandeId
-      in: path
-      required: true
-      description: Identifiant de la commande
-      schema:
-        $ref: "#/components/schemas/Identifiant"
+    # ProduitId:
+    #   name: produitId
+    #   in: path
+    #   required: true
+    #   description: Identifiant du produit
+    #   schema:
+    #     $ref: "#/components/schemas/Identifiant"
+    # CommandeId:
+    #   name: commandeId
+    #   in: path
+    #   required: true
+    #   description: Identifiant de la commande
+    #   schema:
+    #     $ref: "#/components/schemas/Identifiant"
     Limite:
       name: limite
       in: query
@@ -661,172 +549,111 @@ components:
         commandeId:
           $ref: "#/components/schemas/Identifiant"
 
-    Prix:
-      type: integer
-      minimum: 1
-      description: Prix en centimes d'euro (entier strictement positif)
-      examples: [850]
+    # Prix:
+    #   type: integer
+    #   minimum: 1
+    #   description: Prix en centimes d'euro (entier strictement positif)
+    #   examples: [850]
 
-    NouveauProduit:
-      type: object
-      additionalProperties: false
-      required: [nom, prix]
-      properties:
-        nom:
-          type: string
-          minLength: 1
-          examples: [Bowl poulet curry]
-        prix:
-          $ref: "#/components/schemas/Prix"
+    # NouveauProduit:
+    #   type: object
+    #   additionalProperties: false
+    #   required: [nom, prix]
+    #   properties:
+    #     nom:
+    #       type: string
+    #       minLength: 1
+    #       examples: [Bowl poulet curry]
+    #     prix:
+    #       $ref: "#/components/schemas/Prix"
 
-    ModificationProduit:
-      type: object
-      additionalProperties: false
-      minProperties: 1
-      properties:
-        nom:
-          type: string
-          minLength: 1
-        prix:
-          $ref: "#/components/schemas/Prix"
+    # ModificationProduit:
+    #   type: object
+    #   additionalProperties: false
+    #   minProperties: 1
+    #   properties:
+    #     nom:
+    #       type: string
+    #       minLength: 1
+    #     prix:
+    #       $ref: "#/components/schemas/Prix"
 
-    Produit:
-      type: object
-      required: [id, nom, prix]
-      properties:
-        id:
-          $ref: "#/components/schemas/Identifiant"
-        nom:
-          type: string
-          examples: [Bowl poulet curry]
-        prix:
-          $ref: "#/components/schemas/Prix"
+    # Produit:
+    #   type: object
+    #   required: [id, nom, prix]
+    #   properties:
+    #     id:
+    #       $ref: "#/components/schemas/Identifiant"
+    #     nom:
+    #       type: string
+    #       examples: [Bowl poulet curry]
+    #     prix:
+    #       $ref: "#/components/schemas/Prix"
 
-    PageProduits:
-      type: object
-      required: [elements, pagination]
-      properties:
-        elements:
-          type: array
-          items:
-            $ref: "#/components/schemas/Produit"
-        pagination:
-          $ref: "#/components/schemas/Pagination"
+    # PageProduits:
+    #   type: object
+    #   required: [elements, pagination]
+    #   properties:
+    #     elements:
+    #       type: array
+    #       items:
+    #         $ref: "#/components/schemas/Produit"
+    #     pagination:
+    #       $ref: "#/components/schemas/Pagination"
 
-    NouvelUtilisateur:
-      type: object
-      additionalProperties: false
-      required: [prenom, nom, email]
-      properties:
-        prenom:
-          type: string
-          minLength: 1
-          examples: [Camille]
-        nom:
-          type: string
-          minLength: 1
-          examples: [Martin]
-        email:
-          type: string
-          format: email
-          examples: [camille.martin@example.org]
+    # StatutCommande:
+    #   type: string
+    #   enum: [en attente, pret, annulé]
+    #   description: Cycle de vie d'une commande (`en attente` puis `pret` ou `annulé`)
+    #   examples: [en attente]
 
-    ModificationUtilisateur:
-      type: object
-      additionalProperties: false
-      minProperties: 1
-      properties:
-        prenom:
-          type: string
-          minLength: 1
-        nom:
-          type: string
-          minLength: 1
-        email:
-          type: string
-          format: email
+    # NouvelleCommande:
+    #   type: object
+    #   additionalProperties: false
+    #   required: [utilisateurId, produitId, creneauId]
+    #   properties:
+    #     utilisateurId:
+    #       $ref: "#/components/schemas/Identifiant"
+    #     produitId:
+    #       $ref: "#/components/schemas/Identifiant"
+    #     creneauId:
+    #       $ref: "#/components/schemas/Identifiant"
 
-    Utilisateur:
-      type: object
-      required: [id, prenom, nom, email]
-      properties:
-        id:
-          $ref: "#/components/schemas/Identifiant"
-        prenom:
-          type: string
-          examples: [Camille]
-        nom:
-          type: string
-          examples: [Martin]
-        email:
-          type: string
-          format: email
-          examples: [camille.martin@example.org]
+    # Commande:
+    #   type: object
+    #   required: [id, utilisateurId, produitId, creneauId, statut]
+    #   properties:
+    #     id:
+    #       $ref: "#/components/schemas/Identifiant"
+    #     utilisateurId:
+    #       $ref: "#/components/schemas/Identifiant"
+    #     produitId:
+    #       $ref: "#/components/schemas/Identifiant"
+    #     creneauId:
+    #       $ref: "#/components/schemas/Identifiant"
+    #     statut:
+    #       $ref: "#/components/schemas/StatutCommande"
 
-    PageUtilisateurs:
-      type: object
-      required: [elements, pagination]
-      properties:
-        elements:
-          type: array
-          items:
-            $ref: "#/components/schemas/Utilisateur"
-        pagination:
-          $ref: "#/components/schemas/Pagination"
+    # ChangementStatut:
+    #   type: object
+    #   additionalProperties: false
+    #   required: [statut]
+    #   properties:
+    #     statut:
+    #       type: string
+    #       enum: [pret, annulé]
+    #       description: Statut cible (seules les transitions depuis `en attente` sont permises)
 
-    StatutCommande:
-      type: string
-      enum: [en attente, pret, annulé]
-      description: Cycle de vie d'une commande (`en attente` puis `pret` ou `annulé`)
-      examples: [en attente]
-
-    NouvelleCommande:
-      type: object
-      additionalProperties: false
-      required: [utilisateurId, produitId, creneauId]
-      properties:
-        utilisateurId:
-          $ref: "#/components/schemas/Identifiant"
-        produitId:
-          $ref: "#/components/schemas/Identifiant"
-        creneauId:
-          $ref: "#/components/schemas/Identifiant"
-
-    Commande:
-      type: object
-      required: [id, utilisateurId, produitId, creneauId, statut]
-      properties:
-        id:
-          $ref: "#/components/schemas/Identifiant"
-        utilisateurId:
-          $ref: "#/components/schemas/Identifiant"
-        produitId:
-          $ref: "#/components/schemas/Identifiant"
-        creneauId:
-          $ref: "#/components/schemas/Identifiant"
-        statut:
-          $ref: "#/components/schemas/StatutCommande"
-
-    ChangementStatut:
-      type: object
-      additionalProperties: false
-      required: [statut]
-      properties:
-        statut:
-          type: string
-          enum: [pret, annulé]
-          description: Statut cible (seules les transitions depuis `en attente` sont permises)
-
-    PageCommandes:
-      type: object
-      required: [elements, pagination]
-      properties:
-        elements:
-          type: array
-          items:
-            $ref: "#/components/schemas/Commande"
-        pagination:
-          $ref: "#/components/schemas/Pagination"
+    # PageCommandes:
+    #   type: object
+    #   required: [elements, pagination]
+    #   properties:
+    #     elements:
+    #       type: array
+    #       items:
+    #         $ref: "#/components/schemas/Commande"
+    #     pagination:
+    #       $ref: "#/components/schemas/Pagination"
 
     Pagination:
       type: object
@@ -916,12 +743,12 @@ components:
         application/problem+json:
           schema:
             $ref: "#/components/schemas/Probleme"
-    TransitionInterdite:
-      description: Transition de statut interdite depuis le statut actuel de la commande
-      content:
-        application/problem+json:
-          schema:
-            $ref: "#/components/schemas/Probleme"
+    # TransitionInterdite:
+    #   description: Transition de statut interdite depuis le statut actuel de la commande
+    #   content:
+    #     application/problem+json:
+    #       schema:
+    #         $ref: "#/components/schemas/Probleme"
     RequeteInvalide:
       description: Requête invalide (paramètre ou corps non conforme au schéma, ou JSON mal formé)
       content:

@@ -12,6 +12,11 @@ import { CreneauRepositoryPostgres } from "./infrastructure/postgres/creneau-rep
 // Composition root : le seul endroit qui crée les implémentations concrètes
 // (connexion PostgreSQL, adapters) et les injecte dans les cas d'usage, puis dans l'adapter HTTP.
 const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL });
+// Une connexion inactive du pool peut tomber (PostgreSQL redémarré, réseau coupé).
+// Sans écouteur, l'événement "error" arrête tout le processus. Il est branché dès la création
+// du pool, avant le démarrage du serveur, pour couvrir aussi la phase de démarrage.
+pool.on("error", (erreur) => console.error("Connexion PostgreSQL perdue", erreur));
+
 const creneaux = new CreneauRepositoryPostgres(pool);
 
 const app = await construireApp({
@@ -34,8 +39,3 @@ await app.listen({
   host: "0.0.0.0",
   port: Number(process.env.PORT ?? 3000),
 });
-
-// Une connexion inactive du pool peut tomber (PostgreSQL redémarré, réseau coupé).
-// Sans écouteur, l'événement "error" arrête tout le processus. Il est branché dès la création
-// du pool, avant le démarrage du serveur, pour couvrir aussi la phase de démarrage.
-pool.on("error", (erreur) => console.error("Connexion PostgreSQL perdue", erreur));
