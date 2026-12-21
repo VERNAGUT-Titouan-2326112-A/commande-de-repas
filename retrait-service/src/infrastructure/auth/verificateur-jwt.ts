@@ -1,6 +1,7 @@
 import { createRemoteJWKSet, errors, jwtVerify, type JWTVerifyGetKey } from "jose";
 import type { Demandeur, Role } from "../../application/ports";
 import { JetonInvalidError } from "../http/erreurs-http";
+import type { VerificateurJeton } from "../http/app";
 
 export interface ConfigurationVerification {
     issuer: string;
@@ -14,7 +15,7 @@ const ROLES: readonly Role[] = ["membre", "admin"];
  * Seul le contrat (le JWKS publié et les claims) relie les deux services :
  * aucun code d'auth-service n'est importé ici.
  */
-export class VerificateurJwt {
+export class VerificateurJwt implements VerificateurJeton {
     constructor(
         private readonly cles: JWTVerifyGetKey,
         private readonly config: ConfigurationVerification,

@@ -8,18 +8,27 @@ import {
   ListerCreneaux,
 } from "./application/cas-usage";
 import { CreneauRepositoryPostgres } from "./infrastructure/postgres/creneau-repository-postgres";
+import { VerificateurJwt } from "./infrastructure/auth/verificateur-jwt";
 
 // Composition root : le seul endroit qui crée les implémentations concrètes
 // (connexion PostgreSQL, adapters) et les injecte dans les cas d'usage, puis dans l'adapter HTTP.
 const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL });
 const creneaux = new CreneauRepositoryPostgres(pool);
 
+const verificateur = VerificateurJwt.depuisUrl(
+    process.env.JWKS_URL ?? "http://auth-service:3001/.well-known/jwks.json",
+    {
+      issuer: process.env.JWT_ISSUER ?? "http://auth-service:3001",
+      audience: process.env.JWT_AUDIENCE ?? "retrait-service",
+    },
+);
+
 const app = await construireApp({
   ouvrirCreneau: new OuvrirCreneau(creneaux, { nouveau: () => randomUUID() }),
   reserverCommande: new ReserverCommande(creneaux),
   consulterCreneau: new ConsulterCreneau(creneaux),
   listerCreneaux: new ListerCreneaux(creneaux),
-});
+}, verificateur);
 
 // Arrêt propre (docker compose stop/restart) : on ferme le serveur puis les connexions.
 for (const signal of ["SIGTERM", "SIGINT"] as const) {

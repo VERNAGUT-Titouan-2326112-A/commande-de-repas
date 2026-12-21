@@ -43,3 +43,11 @@ export class JetonInvalidError extends ErreurHttp {
         super(`Jeton d'accès refusé : ${raison}`);
     }
 }
+
+export class JetonAbsentError extends ErreurHttp {
+    readonly code = "jeton-absent";
+
+    constructor() {
+        super("Un jeton d'accès est requis : en-tête Authorization: Bearer <jeton>.");
+    }
+}

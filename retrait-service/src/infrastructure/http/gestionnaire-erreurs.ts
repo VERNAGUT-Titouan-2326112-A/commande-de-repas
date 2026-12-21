@@ -27,6 +27,8 @@ const STATUTS: Record<string, Traduction> = {
     "entree-invalide": { statut: 400, titre: "Requête invalide" },
     "json-mal-forme": { statut: 400, titre: "Corps JSON mal formé" },
     "corps-vide": { statut: 400, titre: "Corps de requête vide" },
+    "jeton-absent": { statut: 401, titre: "Authentification requise" },
+    "jeton-invalide": { statut: 401, titre: "Jeton d'accès invalide" },
     // 404 : la ressource (ou la route) n'existe pas
     "route-inconnue": { statut: 404, titre: "Route inconnue" },
     "creneau-introuvable": { statut: 404, titre: "Créneau introuvable" },
