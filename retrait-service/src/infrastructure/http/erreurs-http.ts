@@ -35,3 +35,11 @@ export class RouteInconnueError extends ErreurHttp {
         super(`Aucune route ne correspond à ${methode} ${chemin}.`);
     }
 }
+
+export class JetonInvalidError extends ErreurHttp {
+    readonly code = "jeton-invalide";
+
+    constructor(raison: string) {
+        super(`Jeton d'accès refusé : ${raison}`);
+    }
+}

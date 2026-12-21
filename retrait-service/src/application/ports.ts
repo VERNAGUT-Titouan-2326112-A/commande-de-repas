@@ -61,6 +61,13 @@ export interface CommandeRepository {
     ): Promise<Commande | null>;
 }
 
+export type Role = "membre" | "admin";
+
+export interface Demandeur {
+    id: string;
+    role: Role;
+}
+
 export interface GenerateurId {
     nouveau(): string;
 }
