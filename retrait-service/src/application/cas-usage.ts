@@ -1,6 +1,6 @@
 import { CreneauRetrait } from "../domain/Entities/CreneauRetrait";
 import { CreneauHoraire } from "../domain/ValueObject/CreneauHoraire";
-import { CreneauIntrouvableError } from "./erreurs";
+import { AccesRefuseError, CreneauIntrouvableError } from "./erreurs";
 import type { CreneauRepository, Demandeur, GenerateurId } from "./ports";
 
 // Cas d'usage 1 : ouvrir un créneau de retrait (crée la ressource principale).
@@ -11,6 +11,10 @@ export class OuvrirCreneau {
     ) {}
 
     async executer(demandeur: Demandeur, debut: Date, fin: Date, capaciteMax: number): Promise<CreneauRetrait> {
+        if (demandeur.role !== "admin") {
+            throw new AccesRefuseError("ouvrir un créneau de retrait");
+        }
+
         const creneau = new CreneauRetrait(this.ids.nouveau(), new CreneauHoraire(debut, fin), capaciteMax);
         await this.creneaux.enregistrerCreneau(creneau);
         return creneau;

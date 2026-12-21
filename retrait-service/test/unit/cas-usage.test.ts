@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { OuvrirCreneau, ReserverCommande } from "../../src/application/cas-usage";
-import { CreneauIntrouvableError } from "../../src/application/erreurs";
+import { AccesRefuseError, CreneauIntrouvableError } from "../../src/application/erreurs";
 import type { Demandeur } from "../../src/application/ports";
 import { ErreurDomaine } from "../../src/domain/Exception/ExceptionList";
 import { CreneauRepositoryMemoire } from "../../src/infrastructure/memoire/creneau-repository-memoire";
@@ -29,6 +29,11 @@ describe("OuvrirCreneau", () => {
         const relu = await repo.trouverCreneau("cr-001");
         expect(relu?.capaciteMax).toBe(10);
         expect(relu?.commandeIds).toEqual([]);
+    });
+    it("refuse un demandeur qui n'est pas admin, sans rien enregistrer", async () => {
+        const { repo, ouvrir } = monter();
+        await expect(ouvrir.executer(MEMBRE, DEBUT, FIN, 10)).rejects.toThrow(AccesRefuseError);
+        expect((await repo.listerCreneaux(10, 0)).total).toBe(0);
     });
 });
 
