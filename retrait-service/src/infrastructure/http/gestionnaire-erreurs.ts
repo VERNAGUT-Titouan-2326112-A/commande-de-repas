@@ -15,6 +15,8 @@ import { EntreeInvalideError, ErreurHttp, RouteInconnueError } from "./erreurs-h
 export const TYPE_BASE = "https://commande-de-repas.example/problemes/";
 export const TYPE_PROBLEME = "application/problem+json";
 
+const ROYAUME = "retrait-service";
+
 interface Traduction {
     statut: number;
     titre: string;
@@ -104,6 +106,12 @@ function repondre(requete: FastifyRequest, reponse: FastifyReply, erreur: unknow
             });
     }
 
+    if (traduction.statut === 401) {
+        reponse.header(
+            "WWW-Authenticate",
+            code === "jeton-invalide" ? `Bearer realm="${ROYAUME}", error="invalid_token"` : `Bearer realm="${ROYAUME}"`,
+        );
+    }
     return reponse
         .code(traduction.statut)
         .type(TYPE_PROBLEME)
