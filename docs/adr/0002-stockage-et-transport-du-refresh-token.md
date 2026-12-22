@@ -1,4 +1,4 @@
-# ADR 0004 - stockage et transport du refresh token (TP-04)
+# ADR 0002 - stockage et transport du refresh token (TP-04)
 
 - Statut : accepté
 - Date : 2026-12-22

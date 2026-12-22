@@ -59,9 +59,7 @@ La collection Bruno `retrait-service/bruno/` contient les requêtes dans l'ordre
 Les ADR sont dans `docs/adr/` (modèle : `docs/adr/gabarit.md`) :
 
 - [0001-le-domaine-de-votre-sujet-sans-framework](docs/adr/0001-le-domaine-de-votre-sujet-sans-framework.md)(TP-01)
-- [0002-contrat-OpenAPI-adapters-HTTP-et-PostgreSQL.md](docs/adr/0002-contrat-OpenAPI-adapters-HTTP-et-PostgreSQL.md) (TP-02)
-- [0003-validation-des-entrées-et-erreurs-centralisées.md](docs/adr/0003-validation-des-entr%C3%A9es-et-erreurs-centralis%C3%A9es.md) (TP-03)
-
+- [0002-stockage-et-transport-du-refresh-token](docs/adr/0002-stockage-et-transport-du-refresh-token.md)(TP-04)
 
 # Architecture
 
