@@ -1,4 +1,4 @@
-import type { Role, Utilisateur } from "../domain/modele";
+import type {RefreshToken, Role, Utilisateur } from "../domain/modele";
 
 export interface UtilisateurRepository {
   parEmail(email: string): Promise<Utilisateur | null>;
@@ -21,4 +21,34 @@ export interface Horloge {
 
 export interface GenerateurId {
   nouveau(): string;
+}
+
+export interface SujetJeton {
+  id: string;
+  role: Role;
+}
+
+export interface JetonAcces {
+  valeur: string;
+  expireDansSecondes: number;
+}
+
+export interface EmetteurJetonAcces {
+  emettre(sujet: SujetJeton): Promise<JetonAcces>;
+}
+
+export interface JetonOpaque {
+  brut: string;
+  empreinte: string;
+}
+
+export interface FabriqueJetonOpaque {
+  creer(): JetonOpaque;
+  empreinte(brut: string): string;
+}
+
+export interface RefreshTokenRepository {
+  enregistrer(jeton: RefreshToken): Promise<void>;
+  parEmpreinte(empreinte: string): Promise<RefreshToken | null>;
+  revoquerFamille(famille: string, le: Date): Promise<void>;
 }

@@ -31,6 +31,11 @@ export function estUtilisable(jeton: RefreshToken, maintenant: Date): boolean {
   return jeton.revoqueLe === null && jeton.expireLe.getTime() > maintenant.getTime();
 }
 
+export class IdentifiantsInvalides extends ErreurAuth {
+  readonly code = "identifiants-invalides";
+  constructor() { super("E-mail ou mot de passe incorrect");}  
+}
+  
 // Rôles à adapter au sujet (ex. "membre" | "organisateur").
 export type Role = "membre" | "admin";
 
@@ -48,4 +53,14 @@ export interface Utilisateur {
   readonly email: Email;
   readonly hashMotDePasse: string;
   readonly role: Role;
+}
+
+export interface RefreshToken {
+  readonly id: string;
+  readonly utilisateurId: string;
+  readonly famille: string;
+  readonly empreinte: string;
+  readonly expireLe: Date;
+  readonly utiliseLe: Date | null;
+  readonly revoqueLe: Date | null;
 }

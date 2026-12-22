@@ -1,5 +1,12 @@
-import { Email, EmailDejaUtilise, type Utilisateur } from "../domain/modele";
-import type { GenerateurId, HacheurMotDePasse, PolitiqueRoles, UtilisateurRepository } from "./ports";
+import { Email, EmailDejaUtilise, IdentifiantsInvalides, type Utilisateur } from "../domain/modele";
+import type {
+  EmetteurJetonAcces,
+  GenerateurId,
+  HacheurMotDePasse,
+  JetonAcces,
+  PolitiqueRoles,
+  UtilisateurRepository,
+} from "./ports";
 
 export class Inscrire {
   constructor(
@@ -20,5 +27,23 @@ export class Inscrire {
     };
     await this.utilisateurs.enregistrer(utilisateur);
     return utilisateur;
+  }
+}
+
+export class Connexion {
+  constructor(
+      private utilisateurs: UtilisateurRepository,
+      private hacheur: HacheurMotDePasse,
+      private emetteur: EmetteurJetonAcces,
+  ) {}
+
+  async executer(c: { email: string; motDePasse: string }): Promise<JetonAcces> {
+    const utilisateur = await this.utilisateurs.parEmail(c.email.trim().toLowerCase());
+
+    if (!utilisateur || !(await this.hacheur.verifier(utilisateur.hashMotDePasse, c.motDePasse))) {
+      throw new IdentifiantsInvalides();
+    }
+
+    return this.emetteur.emettre({ id: utilisateur.id, role: utilisateur.role });
   }
 }
