@@ -60,6 +60,43 @@ paths:
               schema: { $ref: "#/components/schemas/Jetons" }
         "400": { $ref: "#/components/responses/Probleme" }
         "401": { $ref: "#/components/responses/Probleme" }
+  /auth/rafraichissement:
+    post:
+      tags: [ auth ]
+      operationId: rafraichir
+      summary: Échanger un refresh token contre une nouvelle paire de jetons
+      description: |
+        Le refresh token présenté est marqué utilisé et un nouveau est délivré dans la même famille.
+        Un refresh token déjà utilisé qui revient révoque toute sa famille (401 refresh-reutilise).
+      security: [ ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CorpsRefresh" }
+      responses:
+        "200":
+          description: Nouvelle paire de jetons
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Jetons" }
+        "400": { $ref: "#/components/responses/Probleme" }
+        "401": { $ref: "#/components/responses/Probleme" }
+  /auth/deconnexion:
+    post:
+      tags: [ auth ]
+      operationId: deconnecter
+      summary: Révoquer la famille du refresh token présenté
+      security: [ ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CorpsRefresh" }
+      responses:
+        "204":
+          description: Famille révoquée (même réponse pour un refresh token inconnu)
+        "400": { $ref: "#/components/responses/Probleme" }
   /.well-known/jwks.json:
     get:
       tags: [ auth ]
@@ -115,11 +152,18 @@ components:
         motDePasse: { type: string, minLength: 1, maxLength: 128 }
     Jetons:
       type: object
-      required: [ jetonAcces, typeJeton, expireDans ]
+      required: [ jetonAcces, typeJeton, expireDans, refreshToken ]
       properties:
+        refreshToken: { type: string, description: "Jeton opaque, valable 7 jours, à usage unique" }
         jetonAcces: { type: string, description: JWT signé en RS256 }
         typeJeton: { type: string, enum: [ Bearer ] }
         expireDans: { type: integer, description: Durée de validité en secondes, example: 900 }
+    CorpsRefresh:
+      type: object
+      additionalProperties: false
+      required: [ refreshToken ]
+      properties:
+        refreshToken: { type: string, minLength: 1, maxLength: 200 }
     Jwks:
       type: object
       required: [ keys ]

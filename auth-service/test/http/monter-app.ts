@@ -14,11 +14,11 @@ export async function monterApp(rolesAdmin = "") {
   const horloge = new HorlogeSysteme();
   const ids = new GenerateurUuid();
   const opaques = new FabriqueJetonOpaqueCrypto();
-  const emetteur = await EmetteurJwtRs256.creer({ issuer: "auth-service", audience: "retrait-service" }, horloge);
+  const emetteur = await EmetteurJwtRs256.creer({ issuer: "http://auth-service:3001", audience: "retrait-service" }, horloge);
   const delivreur = new DelivreurRefresh(refresh, opaques, ids, horloge);
   return construireApp(
     {
-      inscrire: new Inscrire(utilisateurs, hacheur, ids, new RolesParConfiguration(process.env.ROLES_ADMIN)),
+      inscrire: new Inscrire(utilisateurs, hacheur, ids, new RolesParConfiguration(rolesAdmin)),
       connecter: new Connexion(utilisateurs, hacheur, emetteur, delivreur, ids),
       rafraichir: new Rafraichir(utilisateurs, refresh, opaques, emetteur, delivreur, horloge),
       deconnexion: new Deconnexion(refresh, opaques, horloge),

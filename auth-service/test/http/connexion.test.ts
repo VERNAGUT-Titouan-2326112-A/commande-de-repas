@@ -1,30 +1,11 @@
 import { createLocalJWKSet, decodeProtectedHeader, jwtVerify } from "jose";
 import { describe, expect, it } from "vitest";
-import { Connexion, Inscrire } from "../../src/application/cas-usage";
-import { HacheurArgon2 } from "../../src/infrastructure/crypto/argon2";
-import { EmetteurJwtRs256 } from "../../src/infrastructure/crypto/jwt";
-import { construireApp } from "../../src/infrastructure/http/app";
-import { UtilisateurRepositoryMemoire } from "../../src/infrastructure/memoire/repositories-memoire";
-import { GenerateurUuid, HorlogeSysteme, RolesParConfiguration } from "../../src/infrastructure/systeme/systeme";
+import { monterApp } from "./monter-app";
 
 const config = { issuer: "http://auth-service:3001", audience: "retrait-service" };
 const identifiants = { email: "ada@exemple.fr", motDePasse: "correct horse battery" };
 
-// Application complète, sans base : repository en mémoire, vrai émetteur RS256.
-async function app() {
-    const utilisateurs = new UtilisateurRepositoryMemoire();
-    const hacheur = new HacheurArgon2();
-    const emetteur = await EmetteurJwtRs256.creer(config, new HorlogeSysteme());
-    const a = await construireApp(
-        {
-            inscrire: new Inscrire(utilisateurs, hacheur, new GenerateurUuid(), new RolesParConfiguration()),
-            connecter: new Connexion(utilisateurs, hacheur, emetteur),
-        },
-        emetteur,
-    );
-    await a.inject({ method: "POST", url: "/auth/inscription", payload: identifiants });
-    return a;
-}
+const app = () => monterApp("ada@exemple.fr");
 
 describe("POST /auth/connexion et GET /.well-known/jwks.json", () => {
     it("200 : le jeton porte les claims attendus et le même kid que le JWKS", async () => {

@@ -22,7 +22,7 @@ const opaques = new FabriqueJetonOpaqueCrypto();
 // Paire de clés RS256 générée au démarrage : un redémarrage change le kid.
 const emetteur = await EmetteurJwtRs256.creer(
   {
-    issuer: process.env.JWT_ISSUER ?? "auth-service",
+    issuer: process.env.JWT_ISSUER ?? "http://auth-service:3001",
     audience: process.env.JWT_AUDIENCE ?? "retrait-service",
   },
   horloge,

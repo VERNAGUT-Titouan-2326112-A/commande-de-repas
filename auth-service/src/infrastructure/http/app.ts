@@ -84,12 +84,15 @@ export async function construireApp(cas: CasUsageAuth, cles: FournisseurJwks): P
     return reply.code(201).send({ id: u.id, email: u.email.valeur, role: u.role });
   });
 
-  app.post("/auth/connexion", async (req) => {
-    return versReponse(await cas.connecter.executer(valider(Identifiants, req.body)));
+  app.post("/auth/connexion", async (req, reply) => {
+    const session = await cas.connecter.executer(valider(IdentifiantsConnexion, req.body));
+    reply.header("Cache-Control", "no-store");
+    return versReponse(session);
   });
 
-  app.post("/auth/rafraichissement", async (req) => {
+  app.post("/auth/rafraichissement", async (req, reply) => {
     const { refreshToken } = valider(CorpsRefresh, req.body);
+    reply.header("Cache-Control", "no-store");
     return versReponse(await cas.rafraichir.executer(refreshToken));
   });
 
