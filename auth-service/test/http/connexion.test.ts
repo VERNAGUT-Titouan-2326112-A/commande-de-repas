@@ -5,7 +5,11 @@ import { monterApp } from "./monter-app";
 const config = { issuer: "http://auth-service:3001", audience: "retrait-service" };
 const identifiants = { email: "ada@exemple.fr", motDePasse: "correct horse battery" };
 
-const app = () => monterApp("ada@exemple.fr");
+async function app() {
+    const a = await monterApp();
+    await a.inject({ method: "POST", url: "/auth/inscription", payload: identifiants });
+    return a;
+}
 
 describe("POST /auth/connexion et GET /.well-known/jwks.json", () => {
     it("200 : le jeton porte les claims attendus et le même kid que le JWKS", async () => {

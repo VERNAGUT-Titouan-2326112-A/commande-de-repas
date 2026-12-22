@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { monterApp as app } from "./monter-app.test";
+import { monterApp as app } from "./monter-app";
 
 
 describe("POST /auth/inscription", () => {
