@@ -15,6 +15,8 @@ import { EntreeInvalideError, ErreurHttp, RouteInconnueError } from "./erreurs-h
 export const TYPE_BASE = "https://commande-de-repas.example/problemes/";
 export const TYPE_PROBLEME = "application/problem+json";
 
+const ROYAUME = "retrait-service";
+
 interface Traduction {
     statut: number;
     titre: string;
@@ -27,6 +29,11 @@ const STATUTS: Record<string, Traduction> = {
     "entree-invalide": { statut: 400, titre: "Requête invalide" },
     "json-mal-forme": { statut: 400, titre: "Corps JSON mal formé" },
     "corps-vide": { statut: 400, titre: "Corps de requête vide" },
+    // 401 : le client n'est pas authentifié (jeton absent ou invalide)
+    "jeton-absent": { statut: 401, titre: "Authentification requise" },
+    "jeton-invalide": { statut: 401, titre: "Jeton d'accès invalide" },
+    // 403 : le client est authentifié mais n'a pas le droit d'accéder à la ressource
+    "acces-refuse": { statut: 403, titre: "Accès refusé" },
     // 404 : la ressource (ou la route) n'existe pas
     "route-inconnue": { statut: 404, titre: "Route inconnue" },
     "creneau-introuvable": { statut: 404, titre: "Créneau introuvable" },
@@ -99,6 +106,12 @@ function repondre(requete: FastifyRequest, reponse: FastifyReply, erreur: unknow
             });
     }
 
+    if (traduction.statut === 401) {
+        reponse.header(
+            "WWW-Authenticate",
+            code === "jeton-invalide" ? `Bearer realm="${ROYAUME}", error="invalid_token"` : `Bearer realm="${ROYAUME}"`,
+        );
+    }
     return reponse
         .code(traduction.statut)
         .type(TYPE_PROBLEME)

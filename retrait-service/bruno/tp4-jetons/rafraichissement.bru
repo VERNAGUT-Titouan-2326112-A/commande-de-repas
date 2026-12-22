@@ -1,0 +1,31 @@
+meta {
+  name: Rafraichissement
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{authUrl}}/auth/rafraichissement
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "refreshToken": "{{refreshToken}}"
+  }
+}
+
+script:post-response {
+  // On garde l'ancien refresh token pour le rejouer à l'étape suivante.
+  bru.setVar("ancienRefreshToken", bru.getVar("refreshToken"));
+  bru.setVar("refreshToken", res.body.refreshToken);
+  bru.setVar("jetonAcces", res.body.jetonAcces);
+}
+
+tests {
+  test("200 et un nouveau refresh token (rotation)", function () {
+    expect(res.status).to.equal(200);
+    expect(res.body.refreshToken).to.not.equal(bru.getVar("ancienRefreshToken"));
+  });
+}

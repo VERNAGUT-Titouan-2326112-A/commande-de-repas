@@ -1,0 +1,27 @@
+meta {
+  name: Appel protege sans jeton
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/creneaux
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "debut": "2026-12-16T11:30:00Z",
+    "fin": "2026-12-16T12:00:00Z",
+    "capaciteMax": 5
+  }
+}
+
+tests {
+  test("401 avec WWW-Authenticate: Bearer", function () {
+    expect(res.status).to.equal(401);
+    expect(res.headers["www-authenticate"]).to.match(/^Bearer/);
+    expect(res.body.type).to.contain("jeton-absent");
+  });
+}

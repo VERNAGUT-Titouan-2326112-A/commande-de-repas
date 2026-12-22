@@ -44,8 +44,12 @@ services:
       DATABASE_URL: postgres://app:app@postgres:5432/metier
       AMQP_URL: amqp://guest:guest@rabbitmq:5672/
       REDIS_URL: redis://redis:6379
+      JWKS_URL: http://auth-service:3001/.well-known/jwks.json
+      JWT_ISSUER: http://auth-service:3001
+      JWT_AUDIENCE: retrait-service
     ports: ["3000:3000"]
     depends_on:
+      auth-service: { condition: service_started }
       postgres: { condition: service_healthy }
       rabbitmq: { condition: service_healthy }
       redis: { condition: service_started }
