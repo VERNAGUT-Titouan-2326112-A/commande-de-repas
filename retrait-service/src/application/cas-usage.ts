@@ -1,7 +1,8 @@
 import { CreneauRetrait } from "../domain/Entities/CreneauRetrait";
 import { CreneauHoraire } from "../domain/ValueObject/CreneauHoraire";
-import { CreneauIntrouvableError } from "./erreurs";
-import type { CreneauRepository, GenerateurId } from "./ports";
+import { AccesRefuseError, CreneauIntrouvableError } from "./erreurs";
+import { commandeReservee } from "./evenement";
+import type { CreneauRepository, Demandeur, GenerateurId, Horloge, PublieurEvenements } from "./ports";
 
 // Cas d'usage 1 : ouvrir un créneau de retrait (crée la ressource principale).
 export class OuvrirCreneau {
@@ -10,7 +11,11 @@ export class OuvrirCreneau {
         private ids: GenerateurId,
     ) {}
 
-    async executer(debut: Date, fin: Date, capaciteMax: number): Promise<CreneauRetrait> {
+    async executer(demandeur: Demandeur, debut: Date, fin: Date, capaciteMax: number): Promise<CreneauRetrait> {
+        if (demandeur.role !== "admin") {
+            throw new AccesRefuseError("ouvrir un créneau de retrait");
+        }
+
         const creneau = new CreneauRetrait(this.ids.nouveau(), new CreneauHoraire(debut, fin), capaciteMax);
         await this.creneaux.enregistrerCreneau(creneau);
         return creneau;
@@ -19,15 +24,33 @@ export class OuvrirCreneau {
 
 // Cas d'usage 2 : réserver une commande sur un créneau (met l'invariant de capacité à l'épreuve).
 export class ReserverCommande {
-    constructor(private creneaux: CreneauRepository) {}
+    constructor(
+        private creneaux: CreneauRepository,
+        private publieur: PublieurEvenements,
+        private ids: GenerateurId,
+        private horloge: Horloge,
+    ) {}
 
     // modifierCreneau lit, modifie et enregistre sous verrou : deux réservations simultanées
     // sur la dernière place ne peuvent pas passer toutes les deux. La seconde relit le créneau
     // déjà plein et le domaine lève CapaciteCreneauDepasseeError (code "creneau-complet").
-    async executer(creneauId: string, commandeId: string): Promise<CreneauRetrait> {
-        const creneau = await this.creneaux.modifierCreneau(creneauId, (c) => c.reserverCommande(commandeId));
+    async executer(demandeur: Demandeur, creneauId: string, commandeId: string): Promise<CreneauRetrait> {
+        let nouvelleReservation = false;
+        const creneau = await this.creneaux.modifierCreneau(creneauId, (c) => {
+            nouvelleReservation = !c.commandeIds.includes(commandeId);
+            c.reserverCommande(commandeId);
+        });
         if (!creneau) {
             throw new CreneauIntrouvableError(creneauId);
+        }
+
+        // Publié APRÈS l'enregistrement réussi : modifierCreneau a validé sa transaction.
+        // Si le domaine refuse (créneau complet) ou si le créneau n'existe pas, on n'arrive pas ici.
+        // Une commande déjà réservée sur ce créneau (requête rejouée) ne republie rien.
+        if (nouvelleReservation) {
+            await this.publieur.publier(
+                commandeReservee(creneau, commandeId, demandeur.id, this.ids.nouveau(), this.horloge.maintenant()),
+            );
         }
         return creneau;
     }
@@ -55,4 +78,3 @@ export class ListerCreneaux {
         return this.creneaux.listerCreneaux(limite, decalage);
     }
 }
-

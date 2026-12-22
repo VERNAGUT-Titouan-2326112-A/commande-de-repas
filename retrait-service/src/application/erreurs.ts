@@ -22,3 +22,11 @@ export class CreneauIntrouvableError extends ErreurApplication {
         super(`Le créneau de retrait avec l'identifiant ${creneauId} est introuvable.`);
     }
 }
+
+export class AccesRefuseError extends ErreurApplication {
+    readonly code = "acces-refuse";
+
+    constructor(action: string) {
+        super(`Vous n'avez pas le droit de ${action}.`);
+    }
+}

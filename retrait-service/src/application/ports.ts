@@ -2,6 +2,7 @@ import type { Commande, StatutCommande } from "../domain/Entities/Commande";
 import type { CreneauRetrait } from "../domain/Entities/CreneauRetrait";
 import type { Produit } from "../domain/Entities/Produit";
 import type { Utilisateur } from "../domain/Entities/Utilisateur";
+import type { CommandeReservee } from "./evenement";
 
 // Une page d'éléments et le nombre total d'éléments de la collection (pagination par offset).
 export interface Page<T> {
@@ -61,6 +62,21 @@ export interface CommandeRepository {
     ): Promise<Commande | null>;
 }
 
+export type Role = "membre" | "admin";
+
+export interface Demandeur {
+    id: string;
+    role: Role;
+}
+
 export interface GenerateurId {
     nouveau(): string;
+}
+
+export interface Horloge {
+    maintenant(): Date;
+}
+
+export interface PublieurEvenements {
+    publier(evenement: CommandeReservee): Promise<void>;
 }
