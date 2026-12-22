@@ -59,6 +59,7 @@ La collection Bruno `retrait-service/bruno/` contient les requêtes dans l'ordre
 Les ADR sont dans `docs/adr/` (modèle : `docs/adr/gabarit.md`) :
 
 - [0001-pagination](docs/adr/0001-pagination)(TP-02)
+- [0002-stockage-et-transport-du-refresh-token](docs/adr/0002-stockage-et-transport-du-refresh-token.md)(TP-04)
 
 # Architecture
 

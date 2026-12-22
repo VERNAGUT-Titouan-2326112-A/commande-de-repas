@@ -1,0 +1,24 @@
+meta {
+  name: Refresh legitime refuse
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{authUrl}}/auth/rafraichissement
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "refreshToken": "{{refreshToken}}"
+  }
+}
+
+tests {
+  test("401 : le refresh token légitime de la même famille est révoqué aussi", function () {
+    expect(res.status).to.equal(401);
+    expect(res.body.type).to.contain("refresh-invalide");
+  });
+}

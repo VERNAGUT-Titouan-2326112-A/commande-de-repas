@@ -14,11 +14,28 @@ export class EmailDejaUtilise extends ErreurAuth {
   constructor() { super("Adresse e-mail déjà utilisée"); }
 }
 
-export class IdentifiantsInvalides extends ErreurAuth {
-  readonly code = "identifiants-invalides";
-  constructor() { super("E-mail ou mot de passe incorrect"); }
+// Refresh token inconnu, expiré ou révoqué.
+export class RefreshInvalide extends ErreurAuth {
+  readonly code = "refresh-invalide";
+  constructor() { super("Refresh token invalide, expiré ou révoqué"); }
+}
+// Refresh token déjà utilisé qui revient : il a fuité, toute sa famille est révoquée.
+export class ReutilisationDetectee extends ErreurAuth {
+  readonly code = "refresh-reutilise";
+  constructor() { super("Refresh token déjà utilisé : la session est révoquée"); }
 }
 
+// Un refresh token est utilisable s'il n'est ni révoqué, ni expiré.
+// (Le cas « déjà utilisé » est traité à part : c'est une réutilisation, pas un simple refus.)
+export function estUtilisable(jeton: RefreshToken, maintenant: Date): boolean {
+  return jeton.revoqueLe === null && jeton.expireLe.getTime() > maintenant.getTime();
+}
+
+export class IdentifiantsInvalides extends ErreurAuth {
+  readonly code = "identifiants-invalides";
+  constructor() { super("E-mail ou mot de passe incorrect");}  
+}
+  
 // Rôles à adapter au sujet (ex. "membre" | "organisateur").
 export type Role = "membre" | "admin";
 

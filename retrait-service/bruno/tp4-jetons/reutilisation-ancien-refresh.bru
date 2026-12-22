@@ -1,0 +1,24 @@
+meta {
+  name: Reutilisation de l'ancien refresh token
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{authUrl}}/auth/rafraichissement
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "refreshToken": "{{ancienRefreshToken}}"
+  }
+}
+
+tests {
+  test("401 : réutilisation détectée, famille révoquée", function () {
+    expect(res.status).to.equal(401);
+    expect(res.body.type).to.contain("refresh-reutilise");
+  });
+}

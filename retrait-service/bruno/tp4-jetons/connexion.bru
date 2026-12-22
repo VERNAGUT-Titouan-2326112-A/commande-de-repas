@@ -1,0 +1,32 @@
+meta {
+  name: Connexion
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{authUrl}}/auth/connexion
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "email": "{{emailAdmin}}",
+    "motDePasse": "{{motDePasse}}"
+  }
+}
+
+script:post-response {
+  bru.setVar("jetonAcces", res.body.jetonAcces);
+  bru.setVar("refreshToken", res.body.refreshToken);
+}
+
+tests {
+  test("200, jeton d'accès de 15 min et refresh token", function () {
+    expect(res.status).to.equal(200);
+    expect(res.body.typeJeton).to.equal("Bearer");
+    expect(res.body.expireDans).to.equal(900);
+    expect(res.body.refreshToken).to.be.a("string");
+  });
+}

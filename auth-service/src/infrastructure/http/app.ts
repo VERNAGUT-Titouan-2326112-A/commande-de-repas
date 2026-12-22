@@ -3,12 +3,21 @@ import swagger from "@fastify/swagger";
 import swaggerUi from "@fastify/swagger-ui";
 import { fileURLToPath } from "node:url";
 import { z } from "zod";
-import type { Connexion, Inscrire } from "../../application/cas-usage";
-import { EmailDejaUtilise, EmailInvalide, ErreurAuth, IdentifiantsInvalides } from "../../domain/modele";
+import type { Connexion, Deconnexion, Inscrire, Rafraichir, Session } from "../../application/cas-usage";
+import {
+  EmailDejaUtilise,
+  EmailInvalide,
+  ErreurAuth,
+  IdentifiantsInvalides,
+  RefreshInvalide,
+  ReutilisationDetectee,
+} from "../../domain/modele";
 
 export interface CasUsageAuth {
   inscrire: Inscrire;
   connecter: Connexion;
+  rafraichir: Rafraichir;
+  deconnexion: Deconnexion;
 }
 
 export interface FournisseurJwks {
@@ -25,11 +34,14 @@ const IdentifiantsConnexion = z.object({
   motDePasse: z.string().min(1).max(128),
 }).strict();
 
+const CorpsRefresh = z.object({ refreshToken: z.string().min(1).max(200) }).strict();
 const TYPE_BASE = "https://exemple.fr/problemes/";
 const STATUTS = new Map<Function, number>([
   [EmailInvalide, 422],
   [EmailDejaUtilise, 409],
   [IdentifiantsInvalides, 401], // ← AJOUT 2
+  [RefreshInvalide, 401],
+  [ReutilisationDetectee, 401],
 ]);
 const CONTRAT = fileURLToPath(new URL("../../../openapi.yaml", import.meta.url));
 
@@ -41,6 +53,10 @@ function valider<T>(schema: z.ZodType<T>, donnees: unknown): T {
   const r = schema.safeParse(donnees);
   if (!r.success) throw new EntreeInvalide(r.error.issues.map((i) => ({ champ: i.path.join("."), message: i.message })));
   return r.data;
+}
+
+function versReponse(s: Session) {
+  return { jetonAcces: s.acces.valeur, typeJeton: "Bearer", expireDans: s.acces.expireDansSecondes, refreshToken: s.refreshToken };
 }
 
 export async function construireApp(cas: CasUsageAuth, cles: FournisseurJwks): Promise<FastifyInstance> {
@@ -69,9 +85,21 @@ export async function construireApp(cas: CasUsageAuth, cles: FournisseurJwks): P
   });
 
   app.post("/auth/connexion", async (req, reply) => {
-    const jeton = await cas.connecter.executer(valider(IdentifiantsConnexion, req.body));
+    const session = await cas.connecter.executer(valider(IdentifiantsConnexion, req.body));
     reply.header("Cache-Control", "no-store");
-    return { jetonAcces: jeton.valeur, typeJeton: "Bearer", expireDans: jeton.expireDansSecondes };
+    return versReponse(session);
+  });
+
+  app.post("/auth/rafraichissement", async (req, reply) => {
+    const { refreshToken } = valider(CorpsRefresh, req.body);
+    reply.header("Cache-Control", "no-store");
+    return versReponse(await cas.rafraichir.executer(refreshToken));
+  });
+
+  app.post("/auth/deconnexion", async (req, reply) => {
+    const { refreshToken } = valider(CorpsRefresh, req.body);
+    await cas.deconnexion.executer(refreshToken);
+    return reply.code(204).send();
   });
 
   app.get("/.well-known/jwks.json", async () => cles.jwks());
