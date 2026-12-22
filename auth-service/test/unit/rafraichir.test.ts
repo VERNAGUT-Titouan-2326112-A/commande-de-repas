@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DUREE_REFRESH_MS } from "../../src/application/cas-usage";
 import { RefreshInvalide, ReutilisationDetectee } from "../../src/domain/modele";
-import { ADA, monterAuth } from "./doublures.test";
+import { ADA, monterAuth } from "./doublures";
 
 describe("Rafraichir", () => {
   it("rotation : l'ancien est marqué utilisé, un nouveau est délivré dans la même famille", async () => {

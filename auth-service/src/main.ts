@@ -29,12 +29,14 @@ const emetteur = await EmetteurJwtRs256.creer(
 );
 const delivreur = new DelivreurRefresh(refresh, opaques, ids, horloge);
 
-const app = await construireApp({
-  inscrire: new Inscrire(utilisateurs, hacheur, ids, new RolesParConfiguration(process.env.ROLES_ADMIN)),
-  connexion: new Connexion(utilisateurs, hacheur, emetteur, delivreur, ids),
-  rafraichir: new Rafraichir(utilisateurs, refresh, opaques, emetteur, delivreur, horloge),
-  deconnexion: new Deconnexion(refresh, opaques, horloge),
-  jwks: () => emetteur.jwks(),
-});
+const app = await construireApp(
+  {
+    inscrire: new Inscrire(utilisateurs, hacheur, ids, new RolesParConfiguration(process.env.ROLES_ADMIN)),
+    connecter: new Connexion(utilisateurs, hacheur, emetteur, delivreur, ids),
+    rafraichir: new Rafraichir(utilisateurs, refresh, opaques, emetteur, delivreur, horloge),
+    deconnexion: new Deconnexion(refresh, opaques, horloge),
+  },
+  emetteur,
+);
 
 await app.listen({ host: "0.0.0.0", port: Number(process.env.PORT ?? 3001) });

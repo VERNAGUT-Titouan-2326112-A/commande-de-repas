@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DUREE_REFRESH_MS } from "../../src/application/cas-usage";
 import { IdentifiantsInvalides } from "../../src/domain/modele";
-import { ADA, monterAuth } from "./doublures.test";
+import { ADA, monterAuth } from "./doublures";
 
 describe("Connexion", () => {
   it("délivre un jeton d'accès et un refresh token de 7 jours dont seule l'empreinte est stockée", async () => {
