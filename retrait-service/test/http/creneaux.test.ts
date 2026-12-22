@@ -1,9 +1,9 @@
-
 import { describe, expect, it } from "vitest";
 import { construireApp } from "../../src/infrastructure/http/app";
 import { OuvrirCreneau, ReserverCommande, ConsulterCreneau, ListerCreneaux } from "../../src/application/cas-usage";
 import { CreneauRepositoryMemoire } from "../../src/infrastructure/memoire/creneau-repository-memoire";
 import { UuidsSequentiels } from "../unit/doublures";
+import { ADMIN, verificateurDeTest } from "./jetons-test";
 
 // Les routes valident le format UUID des identifiants (TP-03, partie B) :
 // les tests utilisent donc des UUID prévisibles.
@@ -17,9 +17,10 @@ describe("API créneaux", () => {
     const reserverCommande = new ReserverCommande(repo);
     const consulterCreneau = new ConsulterCreneau(repo);
     const listerCreneaux = new ListerCreneaux(repo);
-    const app = await construireApp({ ouvrirCreneau, reserverCommande, consulterCreneau, listerCreneaux });
+    const app = await construireApp({ ouvrirCreneau, reserverCommande, consulterCreneau, listerCreneaux }, verificateurDeTest);
 
     const r = await app.inject({
+      headers: ADMIN,
       method: "POST",
       url: "/creneaux",
       payload: {
@@ -42,9 +43,10 @@ describe("API créneaux", () => {
     const reserverCommande = new ReserverCommande(repo);
     const consulterCreneau = new ConsulterCreneau(repo);
     const listerCreneaux = new ListerCreneaux(repo);
-    const app = await construireApp({ ouvrirCreneau, reserverCommande, consulterCreneau, listerCreneaux });
+    const app = await construireApp({ ouvrirCreneau, reserverCommande, consulterCreneau, listerCreneaux }, verificateurDeTest);
 
     await app.inject({
+      headers: ADMIN,
       method: "POST",
       url: "/creneaux",
       payload: {
@@ -55,6 +57,7 @@ describe("API créneaux", () => {
     });
 
     const r = await app.inject({
+      headers: ADMIN,
       method: "POST",
       url: `/creneaux/${CRENEAU_1}/reservations`,
       payload: { commandeId: COMMANDE_1 },
@@ -73,15 +76,16 @@ describe("API créneaux", () => {
     const reserverCommande = new ReserverCommande(repo);
     const consulterCreneau = new ConsulterCreneau(repo);
     const listerCreneaux = new ListerCreneaux(repo);
-    const app = await construireApp({ ouvrirCreneau, reserverCommande, consulterCreneau, listerCreneaux });
+    const app = await construireApp({ ouvrirCreneau, reserverCommande, consulterCreneau, listerCreneaux }, verificateurDeTest);
 
     await ouvrirCreneau.executer(
-      new Date("2026-12-15T11:30:00Z"),
-      new Date("2026-12-15T12:00:00Z"),
-      10
+        { id: "admin-1", role: "admin" },
+        new Date("2026-12-15T11:30:00Z"),
+        new Date("2026-12-15T12:00:00Z"),
+        10
     );
 
-    const r = await app.inject({ method: "GET", url: `/creneaux/${CRENEAU_1}` });
+    const r = await app.inject({ headers: ADMIN, method: "GET", url: `/creneaux/${CRENEAU_1}` });
 
     expect(r.statusCode).toBe(200);
     expect(r.json().id).toBe(CRENEAU_1);
@@ -95,18 +99,43 @@ describe("API créneaux", () => {
     const reserverCommande = new ReserverCommande(repo);
     const consulterCreneau = new ConsulterCreneau(repo);
     const listerCreneaux = new ListerCreneaux(repo);
-    const app = await construireApp({ ouvrirCreneau, reserverCommande, consulterCreneau, listerCreneaux });
+    const app = await construireApp({ ouvrirCreneau, reserverCommande, consulterCreneau, listerCreneaux }, verificateurDeTest);
 
     await ouvrirCreneau.executer(
-      new Date("2026-12-15T11:30:00Z"),
-      new Date("2026-12-15T12:00:00Z"),
-      10
+        { id: "admin-1", role: "admin" },
+        new Date("2026-12-15T11:30:00Z"),
+        new Date("2026-12-15T12:00:00Z"),
+        10
     );
 
-    const r = await app.inject({ method: "GET", url: "/creneaux" });
+    const r = await app.inject({ headers: ADMIN, method: "GET", url: "/creneaux" });
 
     expect(r.statusCode).toBe(200);
     expect(r.json().pagination.total).toBe(1);
+
+    await app.close();
+  });
+
+  it("sans jeton : 401, et aucun cas d'usage n'est appelé", async () => {
+    const repo = new CreneauRepositoryMemoire();
+    const ouvrirCreneau = new OuvrirCreneau(repo, new UuidsSequentiels("c"));
+    const reserverCommande = new ReserverCommande(repo);
+    const consulterCreneau = new ConsulterCreneau(repo);
+    const listerCreneaux = new ListerCreneaux(repo);
+    const app = await construireApp({ ouvrirCreneau, reserverCommande, consulterCreneau, listerCreneaux }, verificateurDeTest);
+
+    const r = await app.inject({
+      method: "POST",
+      url: "/creneaux",
+      payload: {
+        debut: "2026-12-15T11:30:00Z",
+        fin: "2026-12-15T12:00:00Z",
+        capaciteMax: 10,
+      },
+    });
+
+    expect(r.statusCode).toBe(401);
+    expect((await repo.listerCreneaux(10, 0)).total).toBe(0);
 
     await app.close();
   });

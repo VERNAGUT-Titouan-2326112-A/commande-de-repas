@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { LightMyRequestResponse } from "fastify";
 import { construireApp, TAILLE_MAX_CORPS, type CasUsage } from "../../src/infrastructure/http/app";
+import { ADMIN, verificateurDeTest } from "./jetons-test";
 import { TYPE_BASE } from "../../src/infrastructure/http/gestionnaire-erreurs";
 import { OuvrirCreneau, ReserverCommande, ConsulterCreneau, ListerCreneaux } from "../../src/application/cas-usage";
 import type { CreneauRepository } from "../../src/application/ports";
@@ -33,7 +34,7 @@ function casUsageSur(repo: CreneauRepository): CasUsage {
 }
 
 async function monter() {
-    return construireApp(casUsageSur(new CreneauRepositoryMemoire()));
+    return construireApp(casUsageSur(new CreneauRepositoryMemoire()), verificateurDeTest);
 }
 
 // Vérifications communes à toute réponse d'erreur (RFC 9457).
@@ -52,6 +53,7 @@ describe("400 : entrée mal formée, refusée avant tout cas d'usage", () => {
     it("POST /creneaux : nombre en chaîne et texte vide, avec le détail par champ", async () => {
         const app = await monter();
         const r = await app.inject({
+            headers: ADMIN,
             method: "POST",
             url: "/creneaux",
             payload: { debut: "", fin: "2026-12-15T12:00:00Z", capaciteMax: "10" },
@@ -70,6 +72,7 @@ describe("400 : entrée mal formée, refusée avant tout cas d'usage", () => {
     it("POST /creneaux/{id}/reservations : identifiants qui ne sont pas des UUID", async () => {
         const app = await monter();
         const r = await app.inject({
+            headers: ADMIN,
             method: "POST",
             url: "/creneaux/pas-un-uuid/reservations",
             payload: { commandeId: "pas-un-uuid" },
@@ -84,6 +87,7 @@ describe("400 : entrée mal formée, refusée avant tout cas d'usage", () => {
     it("champ obligatoire absent : refusé, pas remplacé par une valeur par défaut", async () => {
         const app = await monter();
         const r = await app.inject({
+            headers: ADMIN,
             method: "POST",
             url: "/creneaux",
             payload: { debut: CRENEAU_VALIDE.debut, fin: CRENEAU_VALIDE.fin },
@@ -97,6 +101,7 @@ describe("400 : entrée mal formée, refusée avant tout cas d'usage", () => {
     it("champ inconnu : refusé et nommé", async () => {
         const app = await monter();
         const r = await app.inject({
+            headers: ADMIN,
             method: "POST",
             url: "/creneaux",
             payload: { ...CRENEAU_VALIDE, capacite: 3 },
@@ -109,7 +114,7 @@ describe("400 : entrée mal formée, refusée avant tout cas d'usage", () => {
 
     it("query string invalide : limite non numérique", async () => {
         const app = await monter();
-        const r = await app.inject({ method: "GET", url: "/creneaux?limite=abc" });
+        const r = await app.inject({ headers: ADMIN, method: "GET", url: "/creneaux?limite=abc" });
 
         const probleme = verifierProbleme(r, 400, "entree-invalide");
         expect(probleme.erreurs[0].champ).toBe("limite");
@@ -120,10 +125,11 @@ describe("400 : entrée mal formée, refusée avant tout cas d'usage", () => {
         const casUsage = casUsageSur(new CreneauRepositoryMemoire());
         const ouvrir = vi.spyOn(casUsage.ouvrirCreneau, "executer");
         const reserver = vi.spyOn(casUsage.reserverCommande, "executer");
-        const app = await construireApp(casUsage);
+        const app = await construireApp(casUsage, verificateurDeTest);
 
-        await app.inject({ method: "POST", url: "/creneaux", payload: { ...CRENEAU_VALIDE, capaciteMax: "10" } });
+        await app.inject({ headers: ADMIN, method: "POST", url: "/creneaux", payload: { ...CRENEAU_VALIDE, capaciteMax: "10" } });
         await app.inject({
+            headers: ADMIN,
             method: "POST",
             url: `/creneaux/${CRENEAU_1}/reservations`,
             payload: { commandeId: "pas-un-uuid" },
@@ -139,7 +145,7 @@ describe("400 : entrée mal formée, refusée avant tout cas d'usage", () => {
         const r = await app.inject({
             method: "POST",
             url: "/creneaux",
-            headers: { "content-type": "application/json" },
+            headers: { ...ADMIN, "content-type": "application/json" },
             payload: '{"debut": "2026-12-15T11:30:00Z",',
         });
 
@@ -152,7 +158,7 @@ describe("400 : entrée mal formée, refusée avant tout cas d'usage", () => {
 describe("404 : ressource ou route absente", () => {
     it("GET /creneaux/{id} d'un créneau inconnu", async () => {
         const app = await monter();
-        const r = await app.inject({ method: "GET", url: `/creneaux/${INCONNU}` });
+        const r = await app.inject({ headers: ADMIN, method: "GET", url: `/creneaux/${INCONNU}` });
 
         const probleme = verifierProbleme(r, 404, "creneau-introuvable");
         expect(probleme.instance).toBe(`/creneaux/${INCONNU}`);
@@ -162,6 +168,7 @@ describe("404 : ressource ou route absente", () => {
     it("POST sur les réservations d'un créneau inconnu", async () => {
         const app = await monter();
         const r = await app.inject({
+            headers: ADMIN,
             method: "POST",
             url: `/creneaux/${INCONNU}/reservations`,
             payload: { commandeId: COMMANDE_1 },
@@ -173,7 +180,7 @@ describe("404 : ressource ou route absente", () => {
 
     it("route inconnue", async () => {
         const app = await monter();
-        const r = await app.inject({ method: "GET", url: "/route-qui-n-existe-pas" });
+        const r = await app.inject({ headers: ADMIN, method: "GET", url: "/route-qui-n-existe-pas" });
 
         verifierProbleme(r, 404, "route-inconnue");
         await app.close();
@@ -183,14 +190,16 @@ describe("404 : ressource ou route absente", () => {
 describe("409 : conflit avec l'état de la ressource", () => {
     it("réserver sur un créneau déjà complet", async () => {
         const app = await monter();
-        await app.inject({ method: "POST", url: "/creneaux", payload: CRENEAU_VALIDE }); // capacité 1
+        await app.inject({ headers: ADMIN, method: "POST", url: "/creneaux", payload: CRENEAU_VALIDE }); // capacité 1
         await app.inject({
+            headers: ADMIN,
             method: "POST",
             url: `/creneaux/${CRENEAU_1}/reservations`,
             payload: { commandeId: COMMANDE_1 },
         });
 
         const r = await app.inject({
+            headers: ADMIN,
             method: "POST",
             url: `/creneaux/${CRENEAU_1}/reservations`,
             payload: { commandeId: COMMANDE_2 },
@@ -205,6 +214,7 @@ describe("422 : requête bien formée, refusée par une règle métier", () => {
     it("fin avant le début", async () => {
         const app = await monter();
         const r = await app.inject({
+            headers: ADMIN,
             method: "POST",
             url: "/creneaux",
             payload: { debut: "2026-12-15T12:00:00Z", fin: "2026-12-15T11:30:00Z", capaciteMax: 5 },
@@ -217,6 +227,7 @@ describe("422 : requête bien formée, refusée par une règle métier", () => {
     it("capacité nulle", async () => {
         const app = await monter();
         const r = await app.inject({
+            headers: ADMIN,
             method: "POST",
             url: "/creneaux",
             payload: { ...CRENEAU_VALIDE, capaciteMax: 0 },
@@ -231,6 +242,7 @@ describe("limites du transport HTTP", () => {
     it("413 : corps trop volumineux", async () => {
         const app = await monter();
         const r = await app.inject({
+            headers: ADMIN,
             method: "POST",
             url: "/creneaux",
             payload: { ...CRENEAU_VALIDE, bourrage: "x".repeat(TAILLE_MAX_CORPS) },
@@ -245,7 +257,7 @@ describe("limites du transport HTTP", () => {
         const r = await app.inject({
             method: "POST",
             url: "/creneaux",
-            headers: { "content-type": "application/xml" },
+            headers: { ...ADMIN, "content-type": "application/xml" },
             payload: "<creneau/>",
         });
 
@@ -265,11 +277,11 @@ describe("500 : erreur inattendue", () => {
             modifierCreneau: async () => { throw new Error(SECRET); },
         };
         const logs: string[] = [];
-        const app = await construireApp(casUsageSur(repoEnPanne), {
+        const app = await construireApp(casUsageSur(repoEnPanne), verificateurDeTest, {
             journal: { level: "error", stream: { write: (ligne: string) => logs.push(ligne) } },
         });
 
-        const r = await app.inject({ method: "GET", url: `/creneaux/${CRENEAU_1}` });
+        const r = await app.inject({ headers: ADMIN, method: "GET", url: `/creneaux/${CRENEAU_1}` });
 
         const probleme = verifierProbleme(r, 500, "erreur-interne");
         // Uniquement les champs génériques : ni message, ni detail, ni trace.
