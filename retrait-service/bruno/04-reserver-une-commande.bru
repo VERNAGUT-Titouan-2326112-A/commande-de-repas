@@ -12,14 +12,14 @@ post {
 
 body:json {
   {
-    "commandeId": "cmd-001"
+    "commandeId": "0b6f1c2e-4d3a-4f5b-8c7d-9e0a1b2c3d4e"
   }
 }
 
 tests {
   test("200 et la commande réservée", function () {
     expect(res.status).to.equal(200);
-    expect(res.body.commandeIds).to.include("cmd-001");
+    expect(res.body.commandeIds).to.include("0b6f1c2e-4d3a-4f5b-8c7d-9e0a1b2c3d4e");
     expect(res.body.placesRestantes).to.equal(res.body.capaciteMax - res.body.commandeIds.length);
   });
 }

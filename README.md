@@ -30,21 +30,61 @@ open http://localhost:3000/docs           # Swagger UI du contrat openapi.yaml
 | `npm run typecheck` | vérification des types TypeScript |
 | `npm run dev` | lance le service en local avec rechargement automatique |
 
-## Organisation du code
+## Routes du service de retrait
+
+| Méthode | Route | Rôle | Succès |
+|---|---|---|---|
+| `GET` | `/sante` | sonde de santé | `200` |
+| `POST` | `/creneaux` | ouvrir un créneau de retrait | `201` + en-tête `Location` |
+| `GET` | `/creneaux` | lister les créneaux, paginé (`limite`, `decalage`) | `200` |
+| `GET` | `/creneaux/{creneauId}` | consulter un créneau | `200` |
+| `POST` | `/creneaux/{creneauId}/reservations` | réserver une commande sur un créneau | `200` |
+
+Le contrat complet est dans `retrait-service/openapi.yaml`, consultable sur `/docs`.
+
+## Démo
+
+La collection Bruno `retrait-service/bruno/` contient les requêtes dans l'ordre de la démo
+(environnement `local`) :
+
+1. `01-sante` : le service répond.
+2. `02-ouvrir-un-creneau` : création d'un créneau (`201`).
+3. `03-consulter-un-creneau` : relecture depuis PostgreSQL.
+4. `04-reserver-une-commande` : réservation ; rejouée sur un créneau plein, elle donne `409 creneau-complet`.
+5. `05-lister-les-creneaux` : liste paginée.
+
+
+## Décisions d'architecture (ADR)
+
+Les ADR sont dans `docs/adr/` (modèle : `docs/adr/gabarit.md`) :
+
+- [0001-le-domaine-de-votre-sujet-sans-framework](docs/adr/0001-le-domaine-de-votre-sujet-sans-framework.md)(TP-01)
+- [0002-contrat-OpenAPI-adapters-HTTP-et-PostgreSQL.md](docs/adr/0002-contrat-OpenAPI-adapters-HTTP-et-PostgreSQL.md) (TP-02)
+- [0003-validation-des-entrées-et-erreurs-centralisées.md](docs/adr/0003-validation-des-entr%C3%A9es-et-erreurs-centralis%C3%A9es.md) (TP-03)
+
+
+# Architecture
+
+Deux microservices sous Docker Compose, avec PostgreSQL :
+
+- `retrait-service` (TypeScript, Fastify) : service métier, port `3000`.
+- `auth-service` (TypeScript, Fastify) : inscription des utilisateurs (`POST /auth/inscription`),
+  mots de passe hachés en Argon2id, port `3001`.
 
 ```
 <service>/src/
   domain/          entités, value objects, erreurs métier : aucun import technique
   application/     cas d'usage et ports (interfaces) dont ils ont besoin
-  infrastructure/  adapters : implémentations des ports (HTTP, PostgreSQL, RabbitMQ, Redis...)
+  infrastructure/  adapters : HTTP (Fastify, Zod), PostgreSQL
   main.ts          composition root : crée les adapters et les injecte
 <service>/test/
   unit/            domaine et cas d'usage, avec doublures (unit/doublures.ts)
   http/            adapter HTTP via app.inject(), sans base
-  integration/     adapters contre les vrais PostgreSQL, RabbitMQ et Redis
+  integration/     adapters contre le vrai PostgreSQL
 ```
 
 Les dépendances vont de `infrastructure` vers `application` vers `domain`, jamais l'inverse.
+La règle est vérifiée par `npm run test:architecture` (dependency-cruiser).
 
 ## Système polyglotte et contrat d'intégration
 
@@ -85,6 +125,15 @@ mêmes variables et le même `compose.yaml`.
 - `IA.md` : déclaration d'usage des assistants d'IA (intelligence artificielle), à tenir à jour.
 
 Après toute modification d'un fichier `db/schema.sql` : `docker compose down -v && docker compose up -d`.
+
+## Persistance et concurrence (TP-02)
+
+Le schéma est dans `retrait-service/db/schema.sql`. Les requêtes sont toutes paramétrées.
+
+Deux réservations simultanées sur la dernière place d'un créneau ne peuvent pas passer toutes les
+deux : `modifierCreneau` verrouille la ligne du créneau (`SELECT ... FOR UPDATE`) dans une
+transaction. La seconde réservation attend, relit le créneau plein, et le domaine la refuse.
+Ce cas est testé dans `test/integration/creneau-repository-postgres.test.ts`.
 
 ## TP 3: 
 
