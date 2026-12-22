@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "CommandeReservee",
+  "description": "Une commande vient d'être réservée sur un créneau de retrait.",
+  "type": "object",
+  "required": ["type", "version", "idEvenement", "dateEvenement", "commandeId", "utilisateurId", "creneau"],
+  "properties": {
+    "type": { "const": "commande.reservee" },
+    "version": { "const": 1 },
+    "idEvenement": { "type": "string", "format": "uuid", "description": "Identifiant unique de l'événement" },
+    "dateEvenement": { "type": "string", "format": "date-time" },
+    "commandeId": { "type": "string", "minLength": 1 },
+    "utilisateurId": { "type": "string", "minLength": 1 },
+    "creneau": {
+      "type": "object",
+      "required": ["id", "debut", "fin", "capaciteMax", "placesRestantes"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "debut": { "type": "string", "format": "date-time" },
+        "fin": { "type": "string", "format": "date-time" },
+        "capaciteMax": { "type": "integer", "minimum": 1 },
+        "placesRestantes": { "type": "integer", "minimum": 0 }
+      }
+    }
+  }
+}

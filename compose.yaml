@@ -54,5 +54,18 @@ services:
       rabbitmq: { condition: service_healthy }
       redis: { condition: service_started }
 
+  # Worker en Python : consomme les événements de RabbitMQ, sans appeler l'API.
+  worker:
+    build: ./worker
+    init: true # transmet le signal d'arrêt : docker compose stop répond tout de suite
+    restart: on-failure # RabbitMQ pas encore prêt : le worker redémarre et réessaie
+    environment:
+      AMQP_URL: amqp://guest:guest@rabbitmq:5672/
+      TAUX_PANNE: "0.5" # panne simulée : 0 = jamais, 1 = toujours
+    volumes:
+      - ./contrats/evenements:/contrats/evenements:ro
+    depends_on:
+      rabbitmq: { condition: service_healthy }
+
 volumes:
   pgdata:

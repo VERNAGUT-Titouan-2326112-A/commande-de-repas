@@ -9,6 +9,7 @@ import {
 } from "./application/cas-usage";
 import { CreneauRepositoryPostgres } from "./infrastructure/postgres/creneau-repository-postgres";
 import { VerificateurJwt } from "./infrastructure/auth/verificateur-jwt";
+import { PublieurEvenementsRabbitMQ } from "./infrastructure/rabbitmq/publieur-evenements-rabbitmq";
 import type { PublieurEvenements } from "./application/ports";
 
 // Composition root : le seul endroit qui crée les implémentations concrètes
@@ -29,9 +30,19 @@ const verificateur = VerificateurJwt.depuisUrl(
     },
 );
 
-// Publieur provisoire : journalise l'événement. Remplacé par l'adapter RabbitMQ à l'étape suivante.
+const rabbitmq = new PublieurEvenementsRabbitMQ();
+await rabbitmq.connecter(process.env.AMQP_URL ?? "amqp://guest:guest@localhost:5672/");
+
+// La réservation est déjà enregistrée quand on publie : si RabbitMQ est indisponible, la requête
+// réussit quand même et l'événement perdu est journalisé. Une outbox comblerait ce trou.
 const publieur: PublieurEvenements = {
-  publier: async (evenement) => console.info("Événement publié", JSON.stringify(evenement)),
+  publier: async (evenement) => {
+    try {
+      await rabbitmq.publier(evenement);
+    } catch (erreur) {
+      console.error("Événement non publié", JSON.stringify(evenement), erreur);
+    }
+  },
 };
 
 const app = await construireApp({
@@ -52,6 +63,7 @@ const app = await construireApp({
 for (const signal of ["SIGTERM", "SIGINT"] as const) {
   process.once(signal, async () => {
     await app.close();
+    await rabbitmq.fermer();
     await pool.end();
     process.exit(0);
   });

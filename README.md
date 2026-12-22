@@ -153,3 +153,18 @@ La frontière vérifie la **forme** : types, formats (UUID, date ISO), bornes, c
 Le domaine garantit les **règles métier** : la fin d'un créneau après son début (`CreneauHoraire`),
 la capacité jamais dépassée (`CreneauRetrait`). Certaines bornes sont vérifiées des deux côtés (capacité positive) :
 la frontière pour répondre un 400 précis au client, le domaine pour rester valide quel que soit l'appelant.
+
+## Événements et worker (TP-05)
+
+Une réservation publie l'événement `commande.reservee` sur RabbitMQ
+(contrat : [contrats/evenements/commande-reservee.md](contrats/evenements/commande-reservee.md)).
+Le `worker`, écrit en Python, le consomme et notifie l'utilisateur (ligne de journal).
+Un échec est rejoué après 1, 2, 4 puis 8 s ; après le 5e échec, le message part en file de rejet.
+La variable `TAUX_PANNE` de `compose.yaml` simule la panne.
+
+Extrait de `docker compose logs worker` :
+
+worker-1  | 2026-12-22 17:27:57,647 WARNING worker | Événement 454b3a24-a5d1-4e47-8950-0688a4fbe888 : essai 1 échoué (panne simulée), nouvel essai dans 1 s
+worker-1  | 2026-12-22 17:27:58,649 WARNING worker | Événement 454b3a24-a5d1-4e47-8950-0688a4fbe888 : essai 2 échoué (panne simulée), nouvel essai dans 2 s
+worker-1  | 2026-12-22 17:28:00,653 INFO notification | Utilisateur 49cf9b29-54fa-4d9c-af02-63dcf0ff5c90 : commande 0b6f1c2e-4d6a-4f5b-8c7e-9e0a1b2c3d4e à retirer entre 2026-12-15T11:30:00.000Z et 2026-12-15T12:00:00.000Z
+worker-1  | 2026-12-22 17:28:00,653 INFO worker | Événement 454b3a24-a5d1-4e47-8950-0688a4fbe888 traité à l'essai 3
