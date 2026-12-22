@@ -7,7 +7,11 @@ meta {
 get {
   url: {{baseUrl}}/creneaux?limite=20&decalage=0
   body: none
-  auth: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{jetonAcces}}
 }
 
 params:query {
