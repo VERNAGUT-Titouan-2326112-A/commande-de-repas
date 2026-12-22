@@ -58,7 +58,7 @@ La collection Bruno `retrait-service/bruno/` contient les requêtes dans l'ordre
 
 Les ADR sont dans `docs/adr/` (modèle : `docs/adr/gabarit.md`) :
 
-- [0001-pagination](docs/adr/0001-pagination)(TP-02)
+- [0001-pagination](docs/adr/0001-pagination.md)(TP-02)
 - [0002-stockage-et-transport-du-refresh-token](docs/adr/0002-stockage-et-transport-du-refresh-token.md)(TP-04)
 
 # Architecture
@@ -164,7 +164,9 @@ La variable `TAUX_PANNE` de `compose.yaml` simule la panne.
 
 Extrait de `docker compose logs worker` :
 
+```
 worker-1  | 2026-12-22 17:27:57,647 WARNING worker | Événement 454b3a24-a5d1-4e47-8950-0688a4fbe888 : essai 1 échoué (panne simulée), nouvel essai dans 1 s
 worker-1  | 2026-12-22 17:27:58,649 WARNING worker | Événement 454b3a24-a5d1-4e47-8950-0688a4fbe888 : essai 2 échoué (panne simulée), nouvel essai dans 2 s
 worker-1  | 2026-12-22 17:28:00,653 INFO notification | Utilisateur 49cf9b29-54fa-4d9c-af02-63dcf0ff5c90 : commande 0b6f1c2e-4d6a-4f5b-8c7e-9e0a1b2c3d4e à retirer entre 2026-12-15T11:30:00.000Z et 2026-12-15T12:00:00.000Z
 worker-1  | 2026-12-22 17:28:00,653 INFO worker | Événement 454b3a24-a5d1-4e47-8950-0688a4fbe888 traité à l'essai 3
+```
