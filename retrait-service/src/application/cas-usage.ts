@@ -1,7 +1,8 @@
 import { CreneauRetrait } from "../domain/Entities/CreneauRetrait";
 import { CreneauHoraire } from "../domain/ValueObject/CreneauHoraire";
 import { AccesRefuseError, CreneauIntrouvableError } from "./erreurs";
-import type { CreneauRepository, Demandeur, GenerateurId } from "./ports";
+import { commandeReservee } from "./evenement";
+import type { CreneauRepository, Demandeur, GenerateurId, Horloge, PublieurEvenements } from "./ports";
 
 // Cas d'usage 1 : ouvrir un créneau de retrait (crée la ressource principale).
 export class OuvrirCreneau {
@@ -23,15 +24,33 @@ export class OuvrirCreneau {
 
 // Cas d'usage 2 : réserver une commande sur un créneau (met l'invariant de capacité à l'épreuve).
 export class ReserverCommande {
-    constructor(private creneaux: CreneauRepository) {}
+    constructor(
+        private creneaux: CreneauRepository,
+        private publieur: PublieurEvenements,
+        private ids: GenerateurId,
+        private horloge: Horloge,
+    ) {}
 
     // modifierCreneau lit, modifie et enregistre sous verrou : deux réservations simultanées
     // sur la dernière place ne peuvent pas passer toutes les deux. La seconde relit le créneau
     // déjà plein et le domaine lève CapaciteCreneauDepasseeError (code "creneau-complet").
     async executer(demandeur: Demandeur, creneauId: string, commandeId: string): Promise<CreneauRetrait> {
-        const creneau = await this.creneaux.modifierCreneau(creneauId, (c) => c.reserverCommande(commandeId));
+        let nouvelleReservation = false;
+        const creneau = await this.creneaux.modifierCreneau(creneauId, (c) => {
+            nouvelleReservation = !c.commandeIds.includes(commandeId);
+            c.reserverCommande(commandeId);
+        });
         if (!creneau) {
             throw new CreneauIntrouvableError(creneauId);
+        }
+
+        // Publié APRÈS l'enregistrement réussi : modifierCreneau a validé sa transaction.
+        // Si le domaine refuse (créneau complet) ou si le créneau n'existe pas, on n'arrive pas ici.
+        // Une commande déjà réservée sur ce créneau (requête rejouée) ne republie rien.
+        if (nouvelleReservation) {
+            await this.publieur.publier(
+                commandeReservee(creneau, commandeId, demandeur.id, this.ids.nouveau(), this.horloge.maintenant()),
+            );
         }
         return creneau;
     }

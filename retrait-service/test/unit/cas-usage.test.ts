@@ -1,23 +1,28 @@
 import { describe, expect, it } from "vitest";
 import { OuvrirCreneau, ReserverCommande } from "../../src/application/cas-usage";
 import { AccesRefuseError, CreneauIntrouvableError } from "../../src/application/erreurs";
-import type { Demandeur } from "../../src/application/ports";
+import type { CommandeReservee } from "../../src/application/evenement";
+import type { Demandeur, PublieurEvenements } from "../../src/application/ports";
 import { ErreurDomaine } from "../../src/domain/Exception/ExceptionList";
 import { CreneauRepositoryMemoire } from "../../src/infrastructure/memoire/creneau-repository-memoire";
-import { IdsSequentiels } from "./doublures";
+import { PublieurEvenementsMemoire } from "../../src/infrastructure/memoire/publieur-evenements-memoire";
+import { HorlogeFixe, IdsSequentiels } from "./doublures";
 
 const DEBUT = new Date("2026-11-26T12:00:00Z");
 const FIN = new Date("2026-11-26T12:30:00Z");
 const ADMIN: Demandeur = { id: "admin-1", role: "admin" };
 const MEMBRE: Demandeur = { id: "membre-1", role: "membre" };
+const MAINTENANT = new Date("2026-11-25T09:00:00Z");
 
 // Chaque test monte ses propres objets : aucun état partagé, l'ordre d'exécution ne compte pas.
 function monter() {
     const repo = new CreneauRepositoryMemoire();
+    const publieur = new PublieurEvenementsMemoire();
     return {
         repo,
+        publieur,
         ouvrir: new OuvrirCreneau(repo, new IdsSequentiels("cr")),
-        reserver: new ReserverCommande(repo),
+        reserver: new ReserverCommande(repo, publieur, new IdsSequentiels("evt"), new HorlogeFixe(MAINTENANT)),
     };
 }
 
@@ -56,6 +61,69 @@ describe("ReserverCommande", () => {
     it("signale un créneau introuvable", async () => {
         const { reserver } = monter();
         await expect(reserver.executer(MEMBRE, "inconnu", "cmd-1")).rejects.toThrow(CreneauIntrouvableError);
+    });
+});
+
+describe("ReserverCommande : publication de CommandeReservee", () => {
+    it("publie un événement complet après l'enregistrement réussi", async () => {
+        const { ouvrir, reserver, publieur } = monter();
+        await ouvrir.executer(ADMIN, DEBUT, FIN, 2);
+        await reserver.executer(MEMBRE, "cr-001", "cmd-1");
+
+        expect(publieur.publies).toEqual([
+            {
+                type: "commande.reservee",
+                version: 1,
+                idEvenement: "evt-001",
+                dateEvenement: "2026-11-25T09:00:00.000Z",
+                commandeId: "cmd-1",
+                utilisateurId: "membre-1",
+                creneau: {
+                    id: "cr-001",
+                    debut: "2026-11-26T12:00:00.000Z",
+                    fin: "2026-11-26T12:30:00.000Z",
+                    capaciteMax: 2,
+                    placesRestantes: 1,
+                },
+            },
+        ]);
+    });
+
+    it("publie seulement une fois la réservation enregistrée", async () => {
+        const repo = new CreneauRepositoryMemoire();
+        const vuAuMomentDePublier: (readonly string[])[] = [];
+        const publieurQuiRegarde: PublieurEvenements = {
+            async publier(e: CommandeReservee) {
+                vuAuMomentDePublier.push((await repo.trouverCreneau(e.creneau.id))!.commandeIds);
+            },
+        };
+        await new OuvrirCreneau(repo, new IdsSequentiels("cr")).executer(ADMIN, DEBUT, FIN, 2);
+        await new ReserverCommande(repo, publieurQuiRegarde, new IdsSequentiels("evt"), new HorlogeFixe(MAINTENANT))
+            .executer(MEMBRE, "cr-001", "cmd-1");
+
+        expect(vuAuMomentDePublier).toEqual([["cmd-1"]]);
+    });
+
+    it("ne publie rien si le créneau est complet", async () => {
+        const { ouvrir, reserver, publieur } = monter();
+        await ouvrir.executer(ADMIN, DEBUT, FIN, 1);
+        await reserver.executer(MEMBRE, "cr-001", "cmd-1");
+        await expect(reserver.executer(MEMBRE, "cr-001", "cmd-2")).rejects.toThrow(ErreurDomaine);
+        expect(publieur.publies.map((e) => e.commandeId)).toEqual(["cmd-1"]);
+    });
+
+    it("ne publie rien si le créneau est introuvable", async () => {
+        const { reserver, publieur } = monter();
+        await expect(reserver.executer(MEMBRE, "inconnu", "cmd-1")).rejects.toThrow(CreneauIntrouvableError);
+        expect(publieur.publies).toEqual([]);
+    });
+
+    it("ne republie pas une commande déjà réservée sur ce créneau (requête rejouée)", async () => {
+        const { ouvrir, reserver, publieur } = monter();
+        await ouvrir.executer(ADMIN, DEBUT, FIN, 2);
+        await reserver.executer(MEMBRE, "cr-001", "cmd-1");
+        await reserver.executer(MEMBRE, "cr-001", "cmd-1");
+        expect(publieur.publies).toHaveLength(1);
     });
 });
 

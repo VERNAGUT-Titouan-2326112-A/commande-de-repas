@@ -6,7 +6,8 @@ import { TYPE_BASE } from "../../src/infrastructure/http/gestionnaire-erreurs";
 import { OuvrirCreneau, ReserverCommande, ConsulterCreneau, ListerCreneaux } from "../../src/application/cas-usage";
 import type { CreneauRepository } from "../../src/application/ports";
 import { CreneauRepositoryMemoire } from "../../src/infrastructure/memoire/creneau-repository-memoire";
-import { UuidsSequentiels } from "../unit/doublures";
+import { PublieurEvenementsMemoire } from "../../src/infrastructure/memoire/publieur-evenements-memoire";
+import { HorlogeFixe, IdsSequentiels, UuidsSequentiels } from "../unit/doublures";
 
 /*
  * Matrice des erreurs HTTP (TP-03, partie D), sans base de données.
@@ -26,9 +27,15 @@ const CRENEAU_VALIDE = {
 
 function casUsageSur(repo: CreneauRepository): CasUsage {
     return {
-        ouvrirCreneau: new OuvrirCreneau(repo, new UuidsSequentiels("c")),
-        reserverCommande: new ReserverCommande(repo),
-        consulterCreneau: new ConsulterCreneau(repo),
+        ouvrirCreneau: new OuvrirCreneau(
+            repo,
+            new UuidsSequentiels("c")),
+        reserverCommande: new ReserverCommande(
+            repo,
+            new PublieurEvenementsMemoire(),
+            new IdsSequentiels("evt"),
+            new HorlogeFixe(new Date("2026-12-22T15:00:00Z")),
+        ),        consulterCreneau: new ConsulterCreneau(repo),
         listerCreneaux: new ListerCreneaux(repo),
     };
 }

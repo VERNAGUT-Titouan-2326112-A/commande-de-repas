@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { construireApp } from "../../src/infrastructure/http/app";
 import { OuvrirCreneau, ReserverCommande, ConsulterCreneau, ListerCreneaux } from "../../src/application/cas-usage";
 import { CreneauRepositoryMemoire } from "../../src/infrastructure/memoire/creneau-repository-memoire";
-import { UuidsSequentiels } from "../unit/doublures";
+import { PublieurEvenementsMemoire } from "../../src/infrastructure/memoire/publieur-evenements-memoire";
+import { HorlogeFixe, IdsSequentiels, UuidsSequentiels } from "../unit/doublures";
 import { ADMIN, verificateurDeTest } from "./jetons-test";
 
 // Les routes valident le format UUID des identifiants (TP-03, partie B) :
@@ -14,7 +15,7 @@ describe("API créneaux", () => {
   it("POST /creneaux crée un créneau", async () => {
     const repo = new CreneauRepositoryMemoire();
     const ouvrirCreneau = new OuvrirCreneau(repo, new UuidsSequentiels("c"));
-    const reserverCommande = new ReserverCommande(repo);
+    const reserverCommande = new ReserverCommande(repo, new PublieurEvenementsMemoire(), new IdsSequentiels("evt"), new HorlogeFixe(new Date("2026-12-22T15:00:00Z")));
     const consulterCreneau = new ConsulterCreneau(repo);
     const listerCreneaux = new ListerCreneaux(repo);
     const app = await construireApp({ ouvrirCreneau, reserverCommande, consulterCreneau, listerCreneaux }, verificateurDeTest);
@@ -40,7 +41,7 @@ describe("API créneaux", () => {
   it("POST /creneaux/:creneauId/reservations réserve une commande", async () => {
     const repo = new CreneauRepositoryMemoire();
     const ouvrirCreneau = new OuvrirCreneau(repo, new UuidsSequentiels("c"));
-    const reserverCommande = new ReserverCommande(repo);
+    const reserverCommande = new ReserverCommande(repo, new PublieurEvenementsMemoire(), new IdsSequentiels("evt"), new HorlogeFixe(new Date("2026-12-22T15:00:00Z")));
     const consulterCreneau = new ConsulterCreneau(repo);
     const listerCreneaux = new ListerCreneaux(repo);
     const app = await construireApp({ ouvrirCreneau, reserverCommande, consulterCreneau, listerCreneaux }, verificateurDeTest);
@@ -73,7 +74,7 @@ describe("API créneaux", () => {
   it("GET /creneaux/:creneauId consulte un créneau", async () => {
     const repo = new CreneauRepositoryMemoire();
     const ouvrirCreneau = new OuvrirCreneau(repo, new UuidsSequentiels("c"));
-    const reserverCommande = new ReserverCommande(repo);
+    const reserverCommande = new ReserverCommande(repo, new PublieurEvenementsMemoire(), new IdsSequentiels("evt"), new HorlogeFixe(new Date("2026-12-22T15:00:00Z")));
     const consulterCreneau = new ConsulterCreneau(repo);
     const listerCreneaux = new ListerCreneaux(repo);
     const app = await construireApp({ ouvrirCreneau, reserverCommande, consulterCreneau, listerCreneaux }, verificateurDeTest);
@@ -96,7 +97,7 @@ describe("API créneaux", () => {
   it("GET /creneaux liste les créneaux", async () => {
     const repo = new CreneauRepositoryMemoire();
     const ouvrirCreneau = new OuvrirCreneau(repo, new UuidsSequentiels("c"));
-    const reserverCommande = new ReserverCommande(repo);
+    const reserverCommande = new ReserverCommande(repo, new PublieurEvenementsMemoire(), new IdsSequentiels("evt"), new HorlogeFixe(new Date("2026-12-22T15:00:00Z")));
     const consulterCreneau = new ConsulterCreneau(repo);
     const listerCreneaux = new ListerCreneaux(repo);
     const app = await construireApp({ ouvrirCreneau, reserverCommande, consulterCreneau, listerCreneaux }, verificateurDeTest);
@@ -119,7 +120,7 @@ describe("API créneaux", () => {
   it("sans jeton : 401, et aucun cas d'usage n'est appelé", async () => {
     const repo = new CreneauRepositoryMemoire();
     const ouvrirCreneau = new OuvrirCreneau(repo, new UuidsSequentiels("c"));
-    const reserverCommande = new ReserverCommande(repo);
+    const reserverCommande = new ReserverCommande(repo, new PublieurEvenementsMemoire(), new IdsSequentiels("evt"), new HorlogeFixe(new Date("2026-12-22T15:00:00Z")));
     const consulterCreneau = new ConsulterCreneau(repo);
     const listerCreneaux = new ListerCreneaux(repo);
     const app = await construireApp({ ouvrirCreneau, reserverCommande, consulterCreneau, listerCreneaux }, verificateurDeTest);

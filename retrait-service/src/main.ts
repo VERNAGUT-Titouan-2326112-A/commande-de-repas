@@ -9,6 +9,7 @@ import {
 } from "./application/cas-usage";
 import { CreneauRepositoryPostgres } from "./infrastructure/postgres/creneau-repository-postgres";
 import { VerificateurJwt } from "./infrastructure/auth/verificateur-jwt";
+import type { PublieurEvenements } from "./application/ports";
 
 // Composition root : le seul endroit qui crée les implémentations concrètes
 // (connexion PostgreSQL, adapters) et les injecte dans les cas d'usage, puis dans l'adapter HTTP.
@@ -28,9 +29,21 @@ const verificateur = VerificateurJwt.depuisUrl(
     },
 );
 
+// Publieur provisoire : journalise l'événement. Remplacé par l'adapter RabbitMQ à l'étape suivante.
+const publieur: PublieurEvenements = {
+  publier: async (evenement) => console.info("Événement publié", JSON.stringify(evenement)),
+};
+
 const app = await construireApp({
-  ouvrirCreneau: new OuvrirCreneau(creneaux, { nouveau: () => randomUUID() }),
-  reserverCommande: new ReserverCommande(creneaux),
+  ouvrirCreneau: new OuvrirCreneau(
+      creneaux,
+      { nouveau: () => randomUUID() }),
+  reserverCommande: new ReserverCommande(
+      creneaux,
+      publieur,
+      { nouveau: () => randomUUID() },
+      { maintenant: () => new Date() },
+  ),
   consulterCreneau: new ConsulterCreneau(creneaux),
   listerCreneaux: new ListerCreneaux(creneaux),
 }, verificateur);
