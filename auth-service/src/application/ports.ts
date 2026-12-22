@@ -48,6 +48,7 @@ export interface FabriqueJetonOpaque {
 }
 
 export interface RefreshTokenRepository {
+  marquerUtilise(id: string, le: Date): Promise<boolean>;
   enregistrer(jeton: RefreshToken): Promise<void>;
   parEmpreinte(empreinte: string): Promise<RefreshToken | null>;
   revoquerFamille(famille: string, le: Date): Promise<void>;
