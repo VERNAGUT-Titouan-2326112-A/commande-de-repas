@@ -2,7 +2,7 @@ import type { Commande, StatutCommande } from "../domain/Entities/Commande";
 import type { CreneauRetrait } from "../domain/Entities/CreneauRetrait";
 import type { Produit } from "../domain/Entities/Produit";
 import type { Utilisateur } from "../domain/Entities/Utilisateur";
-import type { CommandeReservee } from "./evenement";
+import type { CommandeReservee, CreneauOuvert, Evenement } from "./evenement";
 
 // Une page d'éléments et le nombre total d'éléments de la collection (pagination par offset).
 export interface Page<T> {
@@ -77,6 +77,6 @@ export interface Horloge {
     maintenant(): Date;
 }
 
-export interface PublieurEvenements {
-    publier(evenement: CommandeReservee): Promise<void>;
+export interface PublieurEvenements<E extends Evenement = CommandeReservee | CreneauOuvert> {
+    publier(evenement: E): Promise<void>;
 }

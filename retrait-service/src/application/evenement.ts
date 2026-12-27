@@ -39,3 +39,41 @@ export function commandeReservee(
         },
     };
 }
+
+
+export interface CreneauOuvert {
+    type: "creneau.ouvert";
+    version: 1;
+    idEvenement: string;
+    dateEvenement: string;
+    adminId: string;
+    creneau: {
+        id: string;
+        debut: string;
+        fin: string;
+        capaciteMax: number;
+    };
+}
+
+export type Evenement = CommandeReservee | CreneauOuvert;
+
+export function creneauOuvert(
+    creneau: CreneauRetrait,
+    adminId: string,
+    idEvenement: string,
+    date: Date,
+): CreneauOuvert {
+    return {
+        type: "creneau.ouvert",
+        version: 1,
+        idEvenement,
+        dateEvenement: date.toISOString(),
+        adminId,
+        creneau: {
+            id: creneau.id,
+            debut: creneau.horaire.debut.toISOString(),
+            fin: creneau.horaire.fin.toISOString(),
+            capaciteMax: creneau.capaciteMax,
+        },
+    };
+}

@@ -61,10 +61,12 @@ services:
     restart: on-failure # RabbitMQ pas encore prêt : le worker redémarre et réessaie
     environment:
       AMQP_URL: amqp://guest:guest@rabbitmq:5672/
+      DATABASE_URL: postgres://app:app@postgres:5432/metier # registre des événements traités
       TAUX_PANNE: "0.5" # panne simulée : 0 = jamais, 1 = toujours
     volumes:
       - ./contrats/evenements:/contrats/evenements:ro
     depends_on:
+      postgres: { condition: service_healthy }
       rabbitmq: { condition: service_healthy }
 
 volumes:

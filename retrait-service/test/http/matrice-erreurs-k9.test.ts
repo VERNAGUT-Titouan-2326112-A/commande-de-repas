@@ -8,6 +8,7 @@ import type { CreneauRepository } from "../../src/application/ports";
 import { CreneauRepositoryMemoire } from "../../src/infrastructure/memoire/creneau-repository-memoire";
 import { PublieurEvenementsMemoire } from "../../src/infrastructure/memoire/publieur-evenements-memoire";
 import { HorlogeFixe, IdsSequentiels, UuidsSequentiels } from "../unit/doublures";
+import type { CreneauOuvert } from "../../src/application/evenement";
 
 /*
  * Matrice des erreurs HTTP (TP-03, partie D), sans base de données.
@@ -29,7 +30,7 @@ function casUsageSur(repo: CreneauRepository): CasUsage {
     return {
         ouvrirCreneau: new OuvrirCreneau(
             repo,
-            new UuidsSequentiels("c")),
+            new UuidsSequentiels("c"), new PublieurEvenementsMemoire<CreneauOuvert>(), { nouveau: () => "evt-1" }, { maintenant: () => new Date() }),
         reserverCommande: new ReserverCommande(
             repo,
             new PublieurEvenementsMemoire(),

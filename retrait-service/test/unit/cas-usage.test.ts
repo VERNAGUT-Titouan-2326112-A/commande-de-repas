@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { OuvrirCreneau, ReserverCommande } from "../../src/application/cas-usage";
 import { AccesRefuseError, CreneauIntrouvableError } from "../../src/application/erreurs";
-import type { CommandeReservee } from "../../src/application/evenement";
+import type { CommandeReservee, CreneauOuvert } from "../../src/application/evenement";
 import type { Demandeur, PublieurEvenements } from "../../src/application/ports";
 import { ErreurDomaine } from "../../src/domain/Exception/ExceptionList";
 import { CreneauRepositoryMemoire } from "../../src/infrastructure/memoire/creneau-repository-memoire";
@@ -18,10 +18,14 @@ const MAINTENANT = new Date("2026-11-25T09:00:00Z");
 function monter() {
     const repo = new CreneauRepositoryMemoire();
     const publieur = new PublieurEvenementsMemoire();
+    const ouvertures = new PublieurEvenementsMemoire<CreneauOuvert>();
     return {
         repo,
         publieur,
-        ouvrir: new OuvrirCreneau(repo, new IdsSequentiels("cr")),
+        ouvertures,
+        ouvrir: new OuvrirCreneau(
+            repo, new IdsSequentiels("cr"), ouvertures, new IdsSequentiels("evt"), new HorlogeFixe(MAINTENANT),
+        ),
         reserver: new ReserverCommande(repo, publieur, new IdsSequentiels("evt"), new HorlogeFixe(MAINTENANT)),
     };
 }
@@ -97,7 +101,10 @@ describe("ReserverCommande : publication de CommandeReservee", () => {
                 vuAuMomentDePublier.push((await repo.trouverCreneau(e.creneau.id))!.commandeIds);
             },
         };
-        await new OuvrirCreneau(repo, new IdsSequentiels("cr")).executer(ADMIN, DEBUT, FIN, 2);
+        await new OuvrirCreneau(
+            repo, new IdsSequentiels("cr"), new PublieurEvenementsMemoire<CreneauOuvert>(),
+            new IdsSequentiels("evt"), new HorlogeFixe(MAINTENANT),
+        ).executer(ADMIN, DEBUT, FIN, 2);
         await new ReserverCommande(repo, publieurQuiRegarde, new IdsSequentiels("evt"), new HorlogeFixe(MAINTENANT))
             .executer(MEMBRE, "cr-001", "cmd-1");
 
@@ -124,6 +131,41 @@ describe("ReserverCommande : publication de CommandeReservee", () => {
         await reserver.executer(MEMBRE, "cr-001", "cmd-1");
         await reserver.executer(MEMBRE, "cr-001", "cmd-1");
         expect(publieur.publies).toHaveLength(1);
+    });
+});
+
+describe("OuvrirCreneau : publication de CreneauOuvert", () => {
+    it("publie un seul événement complet", async () => {
+        const { ouvrir, ouvertures } = monter();
+        await ouvrir.executer(ADMIN, DEBUT, FIN, 2);
+
+        expect(ouvertures.publies).toEqual([
+            {
+                type: "creneau.ouvert",
+                version: 1,
+                idEvenement: "evt-001",
+                dateEvenement: MAINTENANT.toISOString(),
+                adminId: "admin-1",
+                creneau: {
+                    id: "cr-001",
+                    debut: "2026-11-26T12:00:00.000Z",
+                    fin: "2026-11-26T12:30:00.000Z",
+                    capaciteMax: 2,
+                },
+            },
+        ]);
+    });
+
+    it("ne publie rien si le demandeur n'est pas admin", async () => {
+        const { ouvrir, ouvertures } = monter();
+        await expect(ouvrir.executer(MEMBRE, DEBUT, FIN, 2)).rejects.toThrow(AccesRefuseError);
+        expect(ouvertures.publies).toEqual([]);
+    });
+
+    it("ne publie rien si le domaine refuse le créneau", async () => {
+        const { ouvrir, ouvertures } = monter();
+        await expect(ouvrir.executer(ADMIN, FIN, DEBUT, 2)).rejects.toThrow(ErreurDomaine);
+        expect(ouvertures.publies).toEqual([]);
     });
 });
 

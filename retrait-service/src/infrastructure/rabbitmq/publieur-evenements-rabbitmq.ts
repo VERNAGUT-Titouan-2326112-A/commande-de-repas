@@ -1,8 +1,8 @@
 import { connect, type ChannelModel, type ConfirmChannel, type RecoveringChannelModel } from "amqplib";
-import type { CommandeReservee } from "../../application/evenement";
+import type { Evenement } from "../../application/evenement";
 import type { PublieurEvenements } from "../../application/ports";
 
-// Nom fixé par le contrat : contrats/evenements/commande-reservee.md
+// Nom fixé par les contrats : contrats/evenements/
 export const EXCHANGE = "retrait.evenements";
 
 // Adapter RabbitMQ du port PublieurEvenements.
@@ -31,7 +31,7 @@ export class PublieurEvenementsRabbitMQ implements PublieurEvenements {
         });
     }
 
-    async publier(evenement: CommandeReservee): Promise<void> {
+    async publier(evenement: Evenement): Promise<void> {
         const canal = this.canal;
         if (!canal) throw new Error("RabbitMQ indisponible");
 
@@ -39,7 +39,7 @@ export class PublieurEvenementsRabbitMQ implements PublieurEvenements {
         await new Promise<void>((resolve, reject) => {
             canal.publish(
                 EXCHANGE,
-                evenement.type, // clé de routage : "commande.reservee"
+                evenement.type, // clé de routage : le type de l'événement
                 Buffer.from(JSON.stringify(evenement)),
                 { persistent: true, messageId: evenement.idEvenement, contentType: "application/json" },
                 (erreur) => (erreur ? reject(erreur) : resolve()),

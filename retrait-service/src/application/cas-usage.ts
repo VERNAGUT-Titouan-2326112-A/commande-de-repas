@@ -1,7 +1,7 @@
 import { CreneauRetrait } from "../domain/Entities/CreneauRetrait";
 import { CreneauHoraire } from "../domain/ValueObject/CreneauHoraire";
 import { AccesRefuseError, CreneauIntrouvableError } from "./erreurs";
-import { commandeReservee } from "./evenement";
+import { commandeReservee, creneauOuvert, type CommandeReservee, type CreneauOuvert } from "./evenement";
 import type { CreneauRepository, Demandeur, GenerateurId, Horloge, PublieurEvenements } from "./ports";
 
 // Cas d'usage 1 : ouvrir un créneau de retrait (crée la ressource principale).
@@ -9,6 +9,9 @@ export class OuvrirCreneau {
     constructor(
         private creneaux: CreneauRepository,
         private ids: GenerateurId,
+        private publieur: PublieurEvenements<CreneauOuvert>,
+        private idsEvenements: GenerateurId,
+        private horloge: Horloge,
     ) {}
 
     async executer(demandeur: Demandeur, debut: Date, fin: Date, capaciteMax: number): Promise<CreneauRetrait> {
@@ -18,6 +21,10 @@ export class OuvrirCreneau {
 
         const creneau = new CreneauRetrait(this.ids.nouveau(), new CreneauHoraire(debut, fin), capaciteMax);
         await this.creneaux.enregistrerCreneau(creneau);
+        // Publié APRÈS l'enregistrement : un créneau refusé ne publie rien.
+        await this.publieur.publier(
+            creneauOuvert(creneau, demandeur.id, this.idsEvenements.nouveau(), this.horloge.maintenant()),
+        );
         return creneau;
     }
 }
@@ -26,7 +33,7 @@ export class OuvrirCreneau {
 export class ReserverCommande {
     constructor(
         private creneaux: CreneauRepository,
-        private publieur: PublieurEvenements,
+        private publieur: PublieurEvenements<CommandeReservee>,
         private ids: GenerateurId,
         private horloge: Horloge,
     ) {}

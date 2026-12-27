@@ -159,6 +159,9 @@ la frontière pour répondre un 400 précis au client, le domaine pour rester va
 Une réservation publie l'événement `commande.reservee` sur RabbitMQ
 (contrat : [contrats/evenements/commande-reservee.md](contrats/evenements/commande-reservee.md)).
 Le `worker`, écrit en Python, le consomme et notifie l'utilisateur (ligne de journal).
+L'ouverture d'un créneau publie un second événement, `creneau.ouvert`
+(contrat : [contrats/evenements/creneau-ouvert.md](contrats/evenements/creneau-ouvert.md)), qui a
+sa propre file, `annonces.creneaux` : le worker annonce le nouveau créneau.
 Un échec est rejoué après 1, 2, 4 puis 8 s ; après le 5e échec, le message part en file de rejet.
 La variable `TAUX_PANNE` de `compose.yaml` simule la panne.
 
@@ -170,3 +173,25 @@ worker-1  | 2026-12-22 17:27:58,649 WARNING worker | Événement 454b3a24-a5d1-4
 worker-1  | 2026-12-22 17:28:00,653 INFO notification | Utilisateur 49cf9b29-54fa-4d9c-af02-63dcf0ff5c90 : commande 0b6f1c2e-4d6a-4f5b-8c7e-9e0a1b2c3d4e à retirer entre 2026-12-15T11:30:00.000Z et 2026-12-15T12:00:00.000Z
 worker-1  | 2026-12-22 17:28:00,653 INFO worker | Événement 454b3a24-a5d1-4e47-8950-0688a4fbe888 traité à l'essai 3
 ```
+
+### Idempotence
+
+RabbitMQ peut livrer deux fois le même message (worker arrêté avant l'acquittement, par exemple).
+Le worker note dans la table `traitements_idem_w5` l'identifiant de chaque événement traité, et
+ignore un événement déjà noté. L'identifiant n'est noté qu'après le succès de la notification : un
+échec reste rejouable. Il reste un cas limite : si le worker s'arrête entre la notification et le
+marquage, la notification sera envoyée une seconde fois.
+
+Le schéma SQL n'est exécuté qu'à la création de la base : après récupération de cette version,
+lancer `docker compose down -v && docker compose up -d --build` (les données locales sont effacées).
+
+### Si RabbitMQ est indisponible
+
+La réservation est enregistrée, puis l'événement est publié : ce sont deux opérations séparées. Si
+RabbitMQ est arrêté entre les deux, la requête HTTP réussit quand même, l'erreur est journalisée et
+l'événement est perdu : l'utilisateur n'est jamais notifié.
+
+Une outbox corrigerait ce trou : l'événement serait écrit dans une table, dans la même transaction
+que la réservation. Un relais lirait cette table, publierait chaque événement et le marquerait envoyé
+après la confirmation du broker. Rien ne serait perdu, et un éventuel doublon serait absorbé par
+l'idempotence du worker.

@@ -6,6 +6,7 @@ import { UuidsSequentiels } from "../unit/doublures";
 import { ADMIN, bearer, jeton, MEMBRE, verificateurDeTest } from "./jetons-test";
 import { PublieurEvenementsMemoire } from "../../src/infrastructure/memoire/publieur-evenements-memoire";
 import { HorlogeFixe, IdsSequentiels } from "../unit/doublures";
+import type { CreneauOuvert } from "../../src/application/evenement";
 
 const NOUVEAU_CRENEAU = { debut: "2026-12-15T11:30:00Z", fin: "2026-12-15T12:00:00Z", capaciteMax: 10 };
 const TYPE = "https://commande-de-repas.example/problemes/";
@@ -13,7 +14,7 @@ const TYPE = "https://commande-de-repas.example/problemes/";
 async function app() {
     const repo = new CreneauRepositoryMemoire();
     return construireApp({
-        ouvrirCreneau: new OuvrirCreneau(repo, new UuidsSequentiels("c")),
+        ouvrirCreneau: new OuvrirCreneau(repo, new UuidsSequentiels("c"), new PublieurEvenementsMemoire<CreneauOuvert>(), { nouveau: () => "evt-1" }, { maintenant: () => new Date() }),
         reserverCommande: new ReserverCommande(
             repo,
             new PublieurEvenementsMemoire(),

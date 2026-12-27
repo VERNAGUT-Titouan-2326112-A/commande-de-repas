@@ -9,3 +9,13 @@ class CommandeReservee:
     utilisateur_id: str
     debut_creneau: str
     fin_creneau: str
+
+
+# Ce que le worker utilise de l'événement « creneau.ouvert ».
+@dataclass(frozen=True)
+class CreneauOuvert:
+    id_evenement: str
+    creneau_id: str
+    debut_creneau: str
+    fin_creneau: str
+    capacite_max: int

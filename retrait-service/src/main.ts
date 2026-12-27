@@ -48,7 +48,11 @@ const publieur: PublieurEvenements = {
 const app = await construireApp({
   ouvrirCreneau: new OuvrirCreneau(
       creneaux,
-      { nouveau: () => randomUUID() }),
+      { nouveau: () => randomUUID() },
+      publieur,
+      { nouveau: () => randomUUID() },
+      { maintenant: () => new Date() },
+  ),
   reserverCommande: new ReserverCommande(
       creneaux,
       publieur,
