@@ -9,6 +9,8 @@ import {
 } from "./application/cas-usage";
 import { CreneauRepositoryPostgres } from "./infrastructure/postgres/creneau-repository-postgres";
 import { VerificateurJwt } from "./infrastructure/auth/verificateur-jwt";
+import { PublieurEvenementsRabbitMQ } from "./infrastructure/rabbitmq/publieur-evenements-rabbitmq";
+import type { PublieurEvenements } from "./application/ports";
 
 // Composition root : le seul endroit qui crée les implémentations concrètes
 // (connexion PostgreSQL, adapters) et les injecte dans les cas d'usage, puis dans l'adapter HTTP.
@@ -28,9 +30,35 @@ const verificateur = VerificateurJwt.depuisUrl(
     },
 );
 
+const rabbitmq = new PublieurEvenementsRabbitMQ();
+await rabbitmq.connecter(process.env.AMQP_URL ?? "amqp://guest:guest@localhost:5672/");
+
+// La réservation est déjà enregistrée quand on publie : si RabbitMQ est indisponible, la requête
+// réussit quand même et l'événement perdu est journalisé. Une outbox comblerait ce trou.
+const publieur: PublieurEvenements = {
+  publier: async (evenement) => {
+    try {
+      await rabbitmq.publier(evenement);
+    } catch (erreur) {
+      console.error("Événement non publié", JSON.stringify(evenement), erreur);
+    }
+  },
+};
+
 const app = await construireApp({
-  ouvrirCreneau: new OuvrirCreneau(creneaux, { nouveau: () => randomUUID() }),
-  reserverCommande: new ReserverCommande(creneaux),
+  ouvrirCreneau: new OuvrirCreneau(
+      creneaux,
+      { nouveau: () => randomUUID() },
+      publieur,
+      { nouveau: () => randomUUID() },
+      { maintenant: () => new Date() },
+  ),
+  reserverCommande: new ReserverCommande(
+      creneaux,
+      publieur,
+      { nouveau: () => randomUUID() },
+      { maintenant: () => new Date() },
+  ),
   consulterCreneau: new ConsulterCreneau(creneaux),
   listerCreneaux: new ListerCreneaux(creneaux),
 }, verificateur);
@@ -39,6 +67,7 @@ const app = await construireApp({
 for (const signal of ["SIGTERM", "SIGINT"] as const) {
   process.once(signal, async () => {
     await app.close();
+    await rabbitmq.fermer();
     await pool.end();
     process.exit(0);
   });

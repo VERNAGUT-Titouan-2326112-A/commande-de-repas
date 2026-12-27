@@ -68,3 +68,9 @@ CREATE TABLE commandes (
 CREATE INDEX idx_commandes_utilisateur ON commandes (utilisateur_id);
 CREATE INDEX idx_commandes_creneau     ON commandes (creneau_id);
 CREATE INDEX idx_commandes_statut      ON commandes (statut);
+
+-- Événements déjà traités par le worker (idempotence).
+CREATE TABLE traitements_idem_w5 (
+    id_evenement UUID        PRIMARY KEY,
+    traite_le    TIMESTAMPTZ NOT NULL DEFAULT now()
+);

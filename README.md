@@ -58,7 +58,7 @@ La collection Bruno `retrait-service/bruno/` contient les requêtes dans l'ordre
 
 Les ADR sont dans `docs/adr/` (modèle : `docs/adr/gabarit.md`) :
 
-- [0001-pagination](docs/adr/0001-pagination)(TP-02)
+- [0001-pagination](docs/adr/0001-pagination.md)(TP-02)
 - [0002-stockage-et-transport-du-refresh-token](docs/adr/0002-stockage-et-transport-du-refresh-token.md)(TP-04)
 
 # Architecture
@@ -153,3 +153,59 @@ La frontière vérifie la **forme** : types, formats (UUID, date ISO), bornes, c
 Le domaine garantit les **règles métier** : la fin d'un créneau après son début (`CreneauHoraire`),
 la capacité jamais dépassée (`CreneauRetrait`). Certaines bornes sont vérifiées des deux côtés (capacité positive) :
 la frontière pour répondre un 400 précis au client, le domaine pour rester valide quel que soit l'appelant.
+
+## Événements et worker (TP-05)
+
+Une réservation publie l'événement `commande.reservee` sur RabbitMQ
+(contrat : [contrats/evenements/commande-reservee.md](contrats/evenements/commande-reservee.md)).
+Le `worker`, écrit en Python, le consomme et notifie l'utilisateur (ligne de journal).
+L'ouverture d'un créneau publie un second événement, `creneau.ouvert`
+(contrat : [contrats/evenements/creneau-ouvert.md](contrats/evenements/creneau-ouvert.md)), qui a
+sa propre file, `annonces.creneaux` : le worker annonce le nouveau créneau.
+Un échec est rejoué après 1, 2, 4 puis 8 s ; après le 5e échec, le message part en file de rejet.
+La variable `TAUX_PANNE` de `compose.yaml` simule la panne.
+
+Extrait de `docker compose logs worker` :
+
+```
+worker-1  | 2026-12-22 17:27:57,647 WARNING worker | Événement 454b3a24-a5d1-4e47-8950-0688a4fbe888 : essai 1 échoué (panne simulée), nouvel essai dans 1 s
+worker-1  | 2026-12-22 17:27:58,649 WARNING worker | Événement 454b3a24-a5d1-4e47-8950-0688a4fbe888 : essai 2 échoué (panne simulée), nouvel essai dans 2 s
+worker-1  | 2026-12-22 17:28:00,653 INFO notification | Utilisateur 49cf9b29-54fa-4d9c-af02-63dcf0ff5c90 : commande 0b6f1c2e-4d6a-4f5b-8c7e-9e0a1b2c3d4e à retirer entre 2026-12-15T11:30:00.000Z et 2026-12-15T12:00:00.000Z
+worker-1  | 2026-12-22 17:28:00,653 INFO worker | Événement 454b3a24-a5d1-4e47-8950-0688a4fbe888 traité à l'essai 3
+```
+
+### Idempotence
+
+RabbitMQ peut livrer deux fois le même message (worker arrêté avant l'acquittement, par exemple).
+Le worker note dans la table `traitements_idem_w5` l'identifiant de chaque événement traité, et
+ignore un événement déjà noté. L'identifiant n'est noté qu'après le succès de la notification : un
+échec reste rejouable. Il reste un cas limite : si le worker s'arrête entre la notification et le
+marquage, la notification sera envoyée une seconde fois.
+
+Le schéma SQL n'est exécuté qu'à la création de la base : après récupération de cette version,
+lancer `docker compose down -v && docker compose up -d --build` (les données locales sont effacées).
+
+### Si RabbitMQ est indisponible
+
+La réservation est enregistrée, puis l'événement est publié : ce sont deux opérations séparées. Si
+RabbitMQ est arrêté entre les deux, la requête HTTP réussit quand même, l'erreur est journalisée et
+l'événement est perdu : l'utilisateur n'est jamais notifié.
+
+Une outbox corrigerait ce trou : l'événement serait écrit dans une table, dans la même transaction
+que la réservation. Un relais lirait cette table, publierait chaque événement et le marquerait envoyé
+après la confirmation du broker. Rien ne serait perdu, et un éventuel doublon serait absorbé par
+l'idempotence du worker.
+
+### Les deux événements dans les logs
+
+Extrait de `docker compose logs worker` (`TAUX_PANNE=0.5`) :
+
+```
+worker-1  | 2026-12-27 12:06:33,320 INFO notification | Nouveau créneau cdb43904-80d8-4de6-b6d1-025b982ed462 : de 2027-01-10T11:30:00.000Z à 2027-01-10T12:00:00.000Z, 10 places
+worker-1  | 2026-12-27 12:06:33,324 INFO worker | Événement 0bb5929c-fbd3-49a4-82e1-b4c030971d4c traité à l'essai 1
+worker-1  | 2026-12-27 12:06:33,491 WARNING worker | Événement 0f19fcc8-8cc3-46b3-ac67-078d603e046e : essai 1 échoué (panne simulée), nouvel essai dans 1 s
+worker-1  | 2026-12-27 12:06:34,499 WARNING worker | Événement 0f19fcc8-8cc3-46b3-ac67-078d603e046e : essai 2 échoué (panne simulée), nouvel essai dans 2 s
+worker-1  | 2026-12-27 12:06:36,505 WARNING worker | Événement 0f19fcc8-8cc3-46b3-ac67-078d603e046e : essai 3 échoué (panne simulée), nouvel essai dans 4 s
+worker-1  | 2026-12-27 12:06:40,513 INFO notification | Utilisateur 5a232011-0814-4af3-8c8a-87205236eaf6 : commande 0b6f1c2e-4d6a-4f5b-8c7e-9e0a1b2c3d41 à retirer entre 2027-01-10T11:30:00.000Z et 2027-01-10T12:00:00.000Z
+worker-1  | 2026-12-27 12:06:40,518 INFO worker | Événement 0f19fcc8-8cc3-46b3-ac67-078d603e046e traité à l'essai 4
+```

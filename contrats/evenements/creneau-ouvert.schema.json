@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "CreneauOuvert",
+  "description": "Un créneau de retrait vient d'être ouvert.",
+  "type": "object",
+  "required": [
+    "type",
+    "version",
+    "idEvenement",
+    "dateEvenement",
+    "adminId",
+    "creneau"
+  ],
+  "properties": {
+    "type": {
+      "const": "creneau.ouvert"
+    },
+    "version": {
+      "const": 1
+    },
+    "idEvenement": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Identifiant unique de l'événement"
+    },
+    "dateEvenement": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "adminId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "creneau": {
+      "type": "object",
+      "required": [
+        "id",
+        "debut",
+        "fin",
+        "capaciteMax"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "debut": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "fin": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "capaciteMax": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    }
+  }
+}
