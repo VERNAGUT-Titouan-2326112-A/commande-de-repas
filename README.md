@@ -195,3 +195,17 @@ Une outbox corrigerait ce trou : l'événement serait écrit dans une table, dan
 que la réservation. Un relais lirait cette table, publierait chaque événement et le marquerait envoyé
 après la confirmation du broker. Rien ne serait perdu, et un éventuel doublon serait absorbé par
 l'idempotence du worker.
+
+### Les deux événements dans les logs
+
+Extrait de `docker compose logs worker` (`TAUX_PANNE=0.5`) :
+
+```
+worker-1  | 2026-12-27 12:06:33,320 INFO notification | Nouveau créneau cdb43904-80d8-4de6-b6d1-025b982ed462 : de 2027-01-10T11:30:00.000Z à 2027-01-10T12:00:00.000Z, 10 places
+worker-1  | 2026-12-27 12:06:33,324 INFO worker | Événement 0bb5929c-fbd3-49a4-82e1-b4c030971d4c traité à l'essai 1
+worker-1  | 2026-12-27 12:06:33,491 WARNING worker | Événement 0f19fcc8-8cc3-46b3-ac67-078d603e046e : essai 1 échoué (panne simulée), nouvel essai dans 1 s
+worker-1  | 2026-12-27 12:06:34,499 WARNING worker | Événement 0f19fcc8-8cc3-46b3-ac67-078d603e046e : essai 2 échoué (panne simulée), nouvel essai dans 2 s
+worker-1  | 2026-12-27 12:06:36,505 WARNING worker | Événement 0f19fcc8-8cc3-46b3-ac67-078d603e046e : essai 3 échoué (panne simulée), nouvel essai dans 4 s
+worker-1  | 2026-12-27 12:06:40,513 INFO notification | Utilisateur 5a232011-0814-4af3-8c8a-87205236eaf6 : commande 0b6f1c2e-4d6a-4f5b-8c7e-9e0a1b2c3d41 à retirer entre 2027-01-10T11:30:00.000Z et 2027-01-10T12:00:00.000Z
+worker-1  | 2026-12-27 12:06:40,518 INFO worker | Événement 0f19fcc8-8cc3-46b3-ac67-078d603e046e traité à l'essai 4
+```
